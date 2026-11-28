@@ -338,7 +338,7 @@ export class VFSUIShell {
 
   private async readMenuItem(path: string): Promise<VFSNodeUI | null> {
     if (!this.engine) return this.getNode(path) ?? null;
-    const node = await this.engine.driver.getNode(path);
+    const node = path.startsWith('/') ? await this.engine.driver.getNode(path) : null;
     if (!node) {
       const projected = this.options.listItems && findNodeById(this.options.listItems(this.statePort.getState().items), path);
       return projected?.kind === 'group' ? projected : null;
