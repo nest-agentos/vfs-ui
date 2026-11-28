@@ -56,6 +56,7 @@ export const FILE_BROWSER_ICONS = {
     restore: svg('<rect x="7" y="3" width="14" height="14" rx="2"/><path d="M17 17v4H3V7h4"/>', 'restore'),
     move: svg('<path d="M3 7V5h7l2 3h9v12H3M3 14h11m-4-4 4 4-4 4"/>', 'move'),
     delete: svg('<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>', 'delete'),
+    archive: svg('<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/>', 'archive'),
     keep: svg('<path d="m5 12 4 4L19 6"/>', 'keep'),
     columns: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16m7-16v16"/>', 'columns'),
 } as const;

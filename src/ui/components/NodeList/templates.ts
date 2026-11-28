@@ -56,6 +56,7 @@ export const createFooterHTML = ({
       <div class="vfs-node-list__bulk-bar-actions">
         <button class="vfs-node-list__bulk-bar-btn" data-action="bulk-move" title="移动...">${FILE_BROWSER_ICONS.move}</button>
         <button class="vfs-node-list__bulk-bar-btn vfs-node-list__bulk-bar-btn--danger" data-action="bulk-delete" title="删除">${FILE_BROWSER_ICONS.delete}</button>
+        <button class="vfs-node-list__bulk-bar-btn" data-action="bulk-archive" title="归档">${FILE_BROWSER_ICONS.archive}</button>
       </div>
     </div>`;
 };

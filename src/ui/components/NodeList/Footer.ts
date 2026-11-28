@@ -11,12 +11,14 @@ export interface FooterProps {
   isReadOnly: boolean;
   canDelete?: boolean;
   canMove?: boolean;
+  canArchive?: boolean;
 }
 
 export interface FooterCallbacks {
   onSelectAllToggle: () => void;
   onBulkDelete: () => void;
   onBulkMove: () => void;
+  onBulkArchive?: () => void;
   onSettingsClick: () => void;
   onDeselectAll: () => void;
 }
@@ -36,6 +38,7 @@ export class Footer {
         'toggle-select-all': this.callbacks.onSelectAllToggle,
         'bulk-delete': this.callbacks.onBulkDelete,
         'bulk-move': this.callbacks.onBulkMove,
+        'bulk-archive': () => this.callbacks.onBulkArchive?.(),
         settings: this.callbacks.onSettingsClick,
         'deselect-all': this.callbacks.onDeselectAll,
       };
@@ -45,7 +48,7 @@ export class Footer {
 
   render(props: FooterProps): void {
     this.element.innerHTML = createFooterHTML(props);
-    for (const [action, allowed] of [['bulk-delete', props.canDelete], ['bulk-move', props.canMove]] as const) {
+    for (const [action, allowed] of [['bulk-delete', props.canDelete], ['bulk-move', props.canMove], ['bulk-archive', props.canArchive ?? false]] as const) {
       const button = this.element.querySelector<HTMLButtonElement>(`[data-action="${action}"]`);
       if (button) { button.hidden = allowed === false; button.disabled ||= allowed === false; }
     }

@@ -236,6 +236,7 @@ export class NodeList extends BaseComponent<NodeListState> {
       onDeselectAll: () => this.setSelectionMode(false),
       onBulkDelete: () => { void this.contextMenuHandler.run('bulk-delete').catch(() => {}); },
       onBulkMove: () => { void this.contextMenuHandler.run('bulk-move').catch(() => {}); },
+      onBulkArchive: () => { void this.contextMenuHandler.run('bulk-archive').catch(() => {}); },
       onSettingsClick: () =>
         this.settingsPopover.toggle(this.state.uiSettings),
     });
@@ -779,6 +780,7 @@ export class NodeList extends BaseComponent<NodeListState> {
 
     this.footer.render({
       canDelete: this.contextMenuHandler.allows('bulk-delete'), canMove: this.contextMenuHandler.allows('bulk-move'),
+      canArchive: this.contextMenuHandler.allows('bulk-archive'),
       selectionStatus: this.state.selectionStatus,
       selectedCount: this.state.selectedItemIds.size,
       selectionMode: this.selectionMode,
