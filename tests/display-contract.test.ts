@@ -38,6 +38,22 @@ it('owns timestamp visibility and inline creation styling without a host stylesh
     expect(getComputedStyle(hidden.root.querySelector('.vfs-node-item__creation button')!).opacity).toBe('1');
 });
 
+it('places host links inside the file list without involving file selection', async () => {
+    const open = vi.fn();
+    const {root, ui} = await fixture({navigationLinks: [{label: 'Game', href: '#/game', open}]});
+    const row = () => root.querySelector<HTMLAnchorElement>('.vfs-node-list__body .vfs-node-list__link');
+    expect(row()?.getAttribute('href')).toBe('#/game');
+    expect(root.querySelector('.vfs-node-list__body [data-item-id="/note.md"]')).not.toBeNull();
+    ui.setSelection(['/note.md']);
+    row()?.click();
+    await vi.waitFor(() => expect(open).toHaveBeenCalledOnce());
+    expect([...ui.getSnapshot().selectedIds]).toEqual(['/note.md']);
+    ui.setQuery('note');
+    await vi.waitFor(() => expect(row()).toBeNull());
+    ui.setQuery('game');
+    await vi.waitFor(() => expect(row()).not.toBeNull());
+});
+
 it('owns menu visibility per instance while retaining the host action callback', async () => {
     const style = document.createElement('style'); style.textContent = appearanceCSS; document.body.append(style);
     const project = (nodes: import('../src').VFSNodeUI[]) => nodes.map(node => ({ ...node,

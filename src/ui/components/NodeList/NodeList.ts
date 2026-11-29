@@ -29,6 +29,7 @@ import { SettingsPopover } from './popovers/SettingsPopover';
 import { TagEditorPopover } from './popovers/TagEditorPopover';
 import { Footer } from './Footer';
 import { NodeListRenderer } from './NodeListRenderer';
+import {NavigationLinks} from './NavigationLinks';
 import { EngineTagSource } from '../../../mention/EngineTagSource';
 import { TagEditorComponent } from '../TagEditor/TagEditorComponent';
 
@@ -40,6 +41,7 @@ interface NodeListOptions extends BaseComponentDeps, VFSRowActionOptions {
   listItems?: (items: VFSNodeUI[]) => VFSNodeUI[];
   readMenuItem?: (id: string) => Promise<VFSNodeUI | null>;
   listHeader?: HTMLElement;
+  navigationLinks?: readonly import('../../../contracts/components').ListNavigationLink[];
   titleHeader?: HTMLElement;
   toolbarContainer?: HTMLElement;
   navigationHeader?: import('../../../contracts/components').VFSNavigationHeader;
@@ -108,6 +110,7 @@ export class NodeList extends BaseComponent<NodeListState> {
   private readonly cardDirectory?: (node: VFSNodeUI) => boolean;
   private readonly fileCreation?: FileCreationConfig;
   private readonly directoryActions?: DirectoryActions;
+  private readonly navigationLinks?: NavigationLinks;
   private readonly activateDirectories: boolean;
   private readonly doubleClickActivation?: NodeListOptions['doubleClickActivation'];
   private readonly exportDirectories: boolean;
@@ -127,6 +130,7 @@ export class NodeList extends BaseComponent<NodeListState> {
     this.container.classList.toggle('vfs-ui--menus-always', options.appearance?.menuVisibility === 'always');
     this.container.classList.toggle('vfs-ui--menus-hover', options.appearance?.menuVisibility === 'hover');
     this.actions = new ActionRunner(options.onError);
+    if (options.navigationLinks?.length) this.navigationLinks = new NavigationLinks(options.navigationLinks, this.actions);
     this.rowCreation = options.rowCreation;
     this.favoriteAction = options.favoriteAction;
     this.listItems = options.listItems; this.readMenuItem = options.readMenuItem;
@@ -792,6 +796,7 @@ export class NodeList extends BaseComponent<NodeListState> {
     const focused = this.bodyEl.contains(document.activeElement) && document.activeElement?.classList.contains('vfs-directory-item__header')
       ? document.activeElement.closest<HTMLElement>('[data-item-id]')?.dataset.itemId : undefined;
     const scrollTop = this.bodyEl.scrollTop;
+    const focusedLink = this.navigationLinks ? document.activeElement : undefined;
     if (this.state.status === 'loading') {
       this.bodyEl.innerHTML = '<div class="vfs-node-list__placeholder">正在加载...</div>';
     } else if (this.state.status === 'error') {
@@ -805,6 +810,7 @@ export class NodeList extends BaseComponent<NodeListState> {
         onPreviewChange: () => this.render(),
       });
     }
+    this.navigationLinks?.render(this.bodyEl, this.stateTransformer.parseSearchQuery(this.state.searchQuery), focusedLink);
     if (scrollTop) this.bodyEl.scrollTop = scrollTop;
     if (focused) for (const row of this.bodyEl.querySelectorAll<HTMLElement>('[data-item-id]')) {
       if (row.dataset.itemId === focused) row.querySelector<HTMLElement>('.vfs-directory-item__header')?.focus({ preventScroll: true });

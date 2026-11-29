@@ -516,6 +516,8 @@
   position: relative;
 }
 
+.vfs-node-list__link { color: inherit; text-decoration: none; }
+
 .vfs-directory-item__header {
   position: relative;
   flex: 1;

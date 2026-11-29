@@ -67,6 +67,8 @@ NodePresentation.indicators 是宿主提供的通用语义图标（icon 为文�
 
 NodeList 的 navigationHeader 插槽接收主操作、筛选、摘要、结果与可选共享菜单容器；次要操作移动原按钮到菜单，不复制动作。宿主负责搜索和业务状态，库只管理统一布局与响应式展示。
 
+`navigationLinks` 在可滚动列表内显示宿主链接，参与名称搜索，沿用原生链接的键盘与修饰键行为。链接不进入文件选择、存储或批量操作。
+
 VFSToolbarOptions.extraItems 允许在默认文件工具栏追加宿主动作，事件经既有 actions 回调派发；placement:overflow 在宽屏和触屏始终收进已有更多菜单，iconOnlyActions 可指定纯图标并保留 title/aria-label，不内置业务动作。
 
 extraItems.after 指定宿主动作紧跟的工具栏动作；overflowActions 可将内置低频动作在所有屏幕宽度下固定收进更多菜单，保留原按钮事件与权限状态。

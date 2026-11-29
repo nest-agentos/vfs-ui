@@ -42,11 +42,21 @@ export interface VFSNavigationHeader {
     results?: HTMLElement;
     menu?: { root: HTMLDetailsElement; content: HTMLElement };
 }
+/** A host route shown alongside resources without entering file selection or mutation. */
+export interface ListNavigationLink {
+    label: string;
+    href: string;
+    /** Trusted icon markup supplied by the host. */
+    icon?: string;
+    open?(): void | Promise<void>;
+}
+
 export interface ResourceListOptions<T extends object = VFSNodeUI> {
     sessionListContainer: HTMLElement; documentOutlineContainer?: HTMLElement; initialState?: object;
     contextMenu?: ContextMenuConfig<T>; readOnly?: boolean; initialSidebarCollapsed?: boolean;
     title?: string; searchPlaceholder?: string; fileCreation?: FileCreationConfig;
     appearance?: VFSListAppearance;
+    navigationLinks?: readonly ListNavigationLink[];
     windowManagement?: import('../ui/components/WindowManagement').WindowManagementOptions;
     components?: { tagEditor?: TagEditorFactory };
 }

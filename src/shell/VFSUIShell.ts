@@ -578,6 +578,7 @@ export class VFSUIShell {
         this.options.searchPlaceholder || 'Search (tag:xx type:file|dir)...',
       fileCreation: this.options.fileCreation,
       listItems: this.options.listItems, listHeader: this.options.listHeader, cardDirectory: this.options.cardDirectory, directoryPreview: this.options.directoryPreview,
+      navigationLinks: this.options.navigationLinks,
       windowManagement: this.options.windowManagement, titleHeader: this.options.titleHeader, toolbarContainer: this.options.toolbarContainer, navigationHeader: this.options.navigationHeader,
       title: this.options.title,
       toolbar: this.options.toolbar, toolbarOptions: this.options.toolbarOptions,
