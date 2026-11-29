@@ -227,6 +227,15 @@ export class VFSUIShell {
       selectedIds: Object.freeze([...state.selectedItemIds]), expandedIds: Object.freeze([...state.expandedFolderIds]) });
   }
 
+  getFirstNavigationResource(accept?: (item: VFSNodeUI) => boolean, includeCollapsed = false): string | undefined {
+    return (this.navigationList ?? this.nodeList).getFirstNavigationResource(accept, includeCollapsed);
+  }
+
+  setActiveNavigationResource(id: string | null): void {
+    this.nodeList.setActiveNavigationResource(id);
+    this.navigationList?.setActiveNavigationResource(id);
+  }
+
   async start(): Promise<VFSNodeUI | undefined> {
     this.navigationList?.init();
     this.nodeList.init();

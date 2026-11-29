@@ -46,6 +46,8 @@ export interface VFSNavigationHeader {
 export interface ListNavigationLink {
     label: string;
     href: string;
+    /** Resource identity used by a host to reflect the active page. */
+    resourceId?: string;
     /** Trusted icon markup supplied by the host. */
     icon?: string;
     open?(): void | Promise<void>;

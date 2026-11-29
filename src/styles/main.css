@@ -517,6 +517,7 @@
 }
 
 .vfs-node-list__link { color: inherit; text-decoration: none; }
+.vfs-node-list__link[aria-current="page"] { background: var(--vfs-active-bg, #7f7f7f24); }
 
 .vfs-directory-item__header {
   position: relative;

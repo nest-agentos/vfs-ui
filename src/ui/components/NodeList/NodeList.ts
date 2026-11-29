@@ -831,6 +831,26 @@ export class NodeList extends BaseComponent<NodeListState> {
     }
   }
 
+  getFirstNavigationResource(accept?: (item: VFSNodeUI) => boolean, includeCollapsed = false): string | undefined {
+    if (this.state.status === 'loading' || this.state.status === 'error') return;
+    const query = this.stateTransformer.parseSearchQuery(this.state.searchQuery);
+    return this.navigationLinks?.firstResource(query) ?? this.firstResourceIn(this.state.items, accept, includeCollapsed);
+  }
+
+  private firstResourceIn(items: VFSNodeUI[], accept: ((item: VFSNodeUI) => boolean) | undefined, includeCollapsed: boolean, visited = new Set<string>()): string | undefined {
+    for (const item of items) {
+      if (visited.has(item.id)) continue;
+      visited.add(item.id);
+      if (item.kind !== 'group' && item.metadata.custom._disabled !== true && (!accept || accept(item))) return item.id;
+      if (item.children && (includeCollapsed || this.state.expandedFolderIds.has(item.id) || this.state.searchQuery)) {
+        const child = this.firstResourceIn(item.children, accept, includeCollapsed, visited);
+        if (child) return child;
+      }
+    }
+  }
+
+  setActiveNavigationResource(id: string | null): void { this.navigationLinks?.setActiveResource(id); }
+
   public refreshDirectoryActionState(): void { this.directoryActions?.refresh(); }
 
   public destroy(): void {

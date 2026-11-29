@@ -40,9 +40,13 @@ it('owns timestamp visibility and inline creation styling without a host stylesh
 
 it('places host links inside the file list without involving file selection', async () => {
     const open = vi.fn();
-    const {root, ui} = await fixture({navigationLinks: [{label: 'Game', href: '#/game', open}]});
+    const {root, ui} = await fixture({navigationLinks: [{label: 'Game', href: '#/game', resourceId: 'game', open}]});
     const row = () => root.querySelector<HTMLAnchorElement>('.vfs-node-list__body .vfs-node-list__link');
     expect(row()?.getAttribute('href')).toBe('#/game');
+    expect(ui.getFirstNavigationResource()).toBe('game');
+    expect(open).not.toHaveBeenCalled();
+    ui.setActiveNavigationResource('game');
+    expect(row()?.getAttribute('aria-current')).toBe('page');
     expect(root.querySelector('.vfs-node-list__body [data-item-id="/note.md"]')).not.toBeNull();
     ui.setSelection(['/note.md']);
     row()?.click();
@@ -50,8 +54,12 @@ it('places host links inside the file list without involving file selection', as
     expect([...ui.getSnapshot().selectedIds]).toEqual(['/note.md']);
     ui.setQuery('note');
     await vi.waitFor(() => expect(row()).toBeNull());
+    expect(ui.getFirstNavigationResource()).toBe('/note.md');
     ui.setQuery('game');
     await vi.waitFor(() => expect(row()).not.toBeNull());
+    expect(row()?.getAttribute('aria-current')).toBe('page');
+    ui.setActiveNavigationResource(null);
+    expect(row()?.hasAttribute('aria-current')).toBe(false);
 });
 
 it('owns menu visibility per instance while retaining the host action callback', async () => {
