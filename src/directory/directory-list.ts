@@ -11,7 +11,7 @@ import { createDirectoryBreadcrumbs, type DirectoryBreadcrumb } from './director
 
 export interface DirectoryEntry {
     id: string; name: string; type: string; created?: string | number; modified?: string | number;
-    size?: number; icon?: string; disabled?: boolean; description?: string; priority?: number;
+    size?: number; icon?: string; disabled?: boolean; description?: string; priority?: number; typeLabel?: string;
 }
 export type DirectorySortKey = 'name' | 'size' | 'modified' | 'type' | 'created';
 export interface DirectoryListOptions {
@@ -184,6 +184,7 @@ function entryDetails(entry: DirectoryEntry, presentation: DirectoryPresentation
     ].filter(Boolean).join('\n');
 }
 function entryType(entry: DirectoryEntry, presentation: DirectoryPresentation): string {
+    if (entry.typeLabel) return entry.typeLabel;
     if (entry.type === 'directory') return presentation.t('folder');
     if (presentation.entryType) return presentation.entryType(entry);
     return entry.name.split('.').slice(1).pop()?.toUpperCase() || presentation.t('file');
