@@ -14,6 +14,7 @@ export interface BrowserOptions {
   appearance?: import('../contracts/components').VFSListAppearance;
   sort?: VFSListSort;
   selection?: boolean;
+  activateDirectories?: boolean;
   windowManagement?: import('../ui/components/WindowManagement').WindowManagementOptions;
   navigationHeader?: import('../contracts/components').VFSNavigationHeader;
   toolbarOptions?: Pick<import('../ui/components/NodeList/toolbar').VFSToolbarOptions, 'variant' | 'iconOnlyActions' | 'inlineActions'>;
@@ -51,7 +52,7 @@ export class VFSBrowser {
         if (prepared) await removeBrowserResource(options.deletion!, resource(node), prepared, this.abort.signal);
         await this.shell.refresh();
       } : undefined,
-      windowManagement: options.windowManagement, navigationHeader: options.navigationHeader, title: options.title, searchPlaceholder: options.searchPlaceholder, presentation: options.presentation, appearance: options.appearance, sort: options.sort, autoSelectFirst: false, persistence: false, onError: options.onError,
+      windowManagement: options.windowManagement, navigationHeader: options.navigationHeader, activateDirectories: options.activateDirectories, title: options.title, searchPlaceholder: options.searchPlaceholder, presentation: options.presentation, appearance: options.appearance, sort: options.sort, autoSelectFirst: false, persistence: false, onError: options.onError,
       contextMenu: { items: (_item, defaults) => defaults.filter(entry => entry.type !== 'separator'
         && this.actions.some(action => action.id === entry.id)), bulkItems: () => this.menu('selection') },
     });
