@@ -31,6 +31,8 @@ export interface NodePresentation {
   quickDelete?: boolean;
   fileDetails?: boolean;
   subtitle?: string;
+  /** Host-provided subtitle details. Icons are trusted markup. */
+  subtitleDetails?: readonly {label: string; text: string; title: string; icon: string}[];
   badges?: readonly string[];
   /** Host-supplied semantic icons, shown beside the title independently of tag preferences. */
   indicators?: readonly {icon: string; label: string}[];

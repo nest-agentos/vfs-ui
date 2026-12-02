@@ -47,7 +47,13 @@ export async function refreshDirectoryList(panel: HTMLElement): Promise<void> {
     const list = panel.matches('.workbench-directory') ? panel : panel.querySelector<HTMLElement>('.workbench-directory');
     if (list) await refreshers.get(list)?.();
 }
-const date = (presentation: DirectoryPresentation, value?: string | number) => value !== undefined && Number.isFinite(new Date(value).getTime()) ? formatDateTime(new Date(value), presentation.locale) : '—';
+function timestamp(presentation: DirectoryPresentation, value?: string | number) {
+    const date = value === undefined ? undefined : new Date(value);
+    if (!date || !Number.isFinite(date.getTime())) return {text: '—', title: '—'};
+    if (presentation.formatTimestamp) return presentation.formatTimestamp(date);
+    const text = formatDateTime(date, presentation.locale);
+    return {text, title: text};
+}
 
 /** Display labels are bounded; full names and creation time remain in the tooltip. */
 export function createDirectoryList(input: DirectoryListOptions): HTMLElement {
@@ -137,7 +143,11 @@ function addHeaders(head: HTMLTableRowElement, selection: DirectorySelection | u
     for (const key of ['name', 'size', 'modified', 'type', 'created'] as const) {
         const cell = document.createElement('th'); cell.scope = 'col'; cell.dataset.column = key;
         if (key === 'name' && selection) cell.append(selection.all);
-        cell.append(action(presentation.t(key), () => sort(key))); installColumnResize(cell, presentation); head.append(cell);
+        const icon = key === 'created' || key === 'modified' ? presentation.columnIcons?.[key] : undefined;
+        const button = action(presentation.t(key), () => sort(key), icon);
+        if (icon) button.classList.add('workbench-directory__column-icon');
+        cell.append(button);
+        installColumnResize(cell, presentation); head.append(cell);
     }
 }
 function action(label: string, callback: () => void, icon?: string, iconOnly = false): HTMLButtonElement {
@@ -171,15 +181,15 @@ function renderEntry(body: HTMLTableSectionElement, entry: DirectoryEntry, optio
     const presentation = options.presentation;
     const row = body.insertRow(); row.dataset.resourceId = entry.id;
     row.classList.toggle('is-selected', !!selection?.ids.has(entry.id));
-    const createdText = date(presentation, entry.created), modifiedText = date(presentation, entry.modified);
+    const created = timestamp(presentation, entry.created), modified = timestamp(presentation, entry.modified);
     const open = action(entry.name, () => options.open(entry.id), entry.icon ?? presentation.fileIcon(entry.name, entry.type === 'directory'));
     open.className = 'workbench-directory__name'; open.disabled = !!entry.disabled;
-    open.title = entryDetails(entry, presentation, createdText, modifiedText);
+    open.title = entryDetails(entry, presentation, created.title, modified.title);
     const label = open.lastElementChild!;
     label.textContent = formatDisplayLabel(entry.name);
     if (options.compactActivity) {
         row.setAttribute('role', 'row');
-        addActivityTime(label, entry.modified, modifiedText, presentation, options.compactActivity.icon);
+        addActivityTime(label, entry.modified, modified.title, presentation, options.compactActivity.icon);
     }
     open.querySelector('.workbench-icon')!.classList.add('file-type-icon');
     const name = row.insertCell(); name.append(open);
@@ -189,9 +199,13 @@ function renderEntry(body: HTMLTableSectionElement, entry: DirectoryEntry, optio
     addFavorite(name, entry.id, options.favorite, render, options.presentation);
     const size = row.insertCell(); size.textContent = formatFileSize(entry.size); size.dataset.column = 'size';
     if (entry.size !== undefined && Number.isFinite(entry.size) && entry.size >= 0) size.title = `${entry.size.toLocaleString(presentation.locale)} B`;
-    row.insertCell().textContent = modifiedText;
+    addTimestampCell(row, 'modified', modified);
     row.insertCell().textContent = entryType(entry, presentation);
-    const created = row.insertCell(); created.dataset.column = 'created'; created.textContent = createdText;
+    addTimestampCell(row, 'created', created);
+}
+function addTimestampCell(row: HTMLTableRowElement, column: 'created' | 'modified', time: {text: string; title: string}): void {
+    const cell = row.insertCell();
+    cell.dataset.column = column; cell.textContent = time.text; cell.title = time.title;
 }
 function addActivityTime(label: Element, value: DirectoryEntry['modified'], fullTime: string, presentation: DirectoryPresentation, icon?: string): void {
     if (value === undefined) return;

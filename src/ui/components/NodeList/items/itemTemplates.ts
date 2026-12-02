@@ -103,6 +103,8 @@ export const createFileItemHTML = (
   const subtitleIcons = file.presentation?.indicatorPlacement === 'subtitle';
   const subtitleHTML = subtitleIcons ? `<div class="vfs-node-item__conn-label vfs-node-item__conn-label--indicators"><span class="vfs-node-item__subtitle">${escapeHTML(connLabel ?? '')}</span>${connLabel && icons ? '<span aria-hidden="true">·</span>' : ''}${icons}</div>`
     : connLabel ? `<div class="vfs-node-item__conn-label">${escapeHTML(connLabel)}</div>` : '';
+  const details = (file.presentation?.subtitleDetails ?? []).map(({label, text, title, icon}) =>
+    `<div class="vfs-node-item__subtitle-detail" title="${escapeHTML(label + ' ' + title)}"><span aria-hidden="true">${icon}</span><span>${escapeHTML(label)}</span>${escapeHTML(text)}</div>`).join('');
   const isReadOnly = policy.readOnly;
 
   const deleteBtnHTML = policy.inlineDelete ? createQuickDeleteHTML(isConfirmingDelete, ui) : '';
@@ -168,6 +170,7 @@ export const createFileItemHTML = (
               ${hasUnreadUpdate && !hasWaitingInput ? '<span class="vfs-node-item__indicator"></span>' : ''}
             </div>
             ${subtitleHTML}
+            ${details}
             <div class="vfs-node-item__row-secondary">
               <div class="vfs-node-item__secondary-left">
                 ${summaryHTML}

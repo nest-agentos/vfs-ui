@@ -44,6 +44,12 @@
 .workbench-directory__name > span:last-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workbench-directory__name .workbench-icon { align-self: flex-start; margin-top: 2px; }
 .workbench-directory__activity-time { display: none; }
+@media (min-width: 769px) {
+    .workbench-directory__column-icon > span:last-child { display: none; }
+}
+@media (max-width: 768px) {
+    .workbench-directory__column-icon > .workbench-icon { display: none; }
+}
 .workbench-directory__table td { vertical-align: middle; padding-block: 8px; color: var(--text-secondary, #64748b); }
 .workbench-directory__table td:first-child { color: inherit; }
 .workbench-directory__row-action { flex: 0 0 28px; width: 28px; padding: 4px !important; opacity: 0; }

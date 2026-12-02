@@ -19,6 +19,8 @@ export interface DirectoryPresentationOptions {
     fileIcon?(filename: string, directory: boolean): string;
     trace?<T>(operation: string, work: () => Promise<T>): Promise<T>;
     entryType?(entry: DirectoryEntry): string;
+    columnIcons?: Partial<Record<'created' | 'modified', string>>;
+    formatTimestamp?(date: Date): {text: string; title: string};
 }
 export interface DirectoryPresentation extends Omit<DirectoryPresentationOptions, 't' | 'icons' | 'fileIcon' | 'trace'> {
     trace: NonNullable<DirectoryPresentationOptions['trace']>;
