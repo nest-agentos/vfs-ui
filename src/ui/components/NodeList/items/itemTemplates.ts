@@ -9,7 +9,7 @@ import {formatDisplayLabel} from '../../../../utils/display-label';
 import { Heading, escapeHTML } from '../../../../utils/local';
 import type { VFSNodeUI, UISettings } from '../../../../contracts/types';
 import type { RowPolicy } from '../../../../utils/row-policy';
-import { formatRelativeTime } from '../../../../utils/helpers';
+import { formatRelativeTime, recentActivityTime } from '../../../../utils/helpers';
 
 const highlight = (text: string | undefined, queries: string[]): string => {
   const q = queries.map(s => s.trim()).filter(Boolean);
@@ -103,8 +103,14 @@ export const createFileItemHTML = (
   const subtitleIcons = file.presentation?.indicatorPlacement === 'subtitle';
   const subtitleHTML = subtitleIcons ? `<div class="vfs-node-item__conn-label vfs-node-item__conn-label--indicators"><span class="vfs-node-item__subtitle">${escapeHTML(connLabel ?? '')}</span>${connLabel && icons ? '<span aria-hidden="true">·</span>' : ''}${icons}</div>`
     : connLabel ? `<div class="vfs-node-item__conn-label">${escapeHTML(connLabel)}</div>` : '';
+  const hasTimeDetails = !!file.presentation?.subtitleDetails?.length;
   const details = (file.presentation?.subtitleDetails ?? []).map(({label, text, title, icon}) =>
     `<div class="vfs-node-item__subtitle-detail" title="${escapeHTML(label + ' ' + title)}"><span aria-hidden="true">${icon}</span><span>${escapeHTML(label)}</span>${escapeHTML(text)}</div>`).join('');
+  const modified = new Date(lastModified);
+  const timestamp = `<span class="vfs-node-item__timestamp" title="${formatDateTime(modified)}">${formatRelativeTime(lastModified)}</span>`;
+  const recent = hasTimeDetails ? recentActivityTime(lastModified, ui.locale) : '';
+  const recentLabel = recent ? `<span class="vfs-node-item__timestamp" title="${formatDateTime(modified)}">${recent}</span>` : '';
+  const timeDetails = hasTimeDetails ? `<div class="vfs-node-item__time-details">${details}${recentLabel}</div>` : '';
   const isReadOnly = policy.readOnly;
 
   const deleteBtnHTML = policy.inlineDelete ? createQuickDeleteHTML(isConfirmingDelete, ui) : '';
@@ -155,7 +161,7 @@ export const createFileItemHTML = (
     : '';
 
   return `
-    <div class="vfs-node-item ${file.presentation?.fileDetails ? 'vfs-node-item--file-details' : ''} ${file.presentation?.muted ? 'vfs-node-item--muted' : ''}" data-item-id="${id}" data-item-type="file">
+    <div class="vfs-node-item ${file.presentation?.fileDetails ? 'vfs-node-item--file-details' : ''} ${hasTimeDetails ? 'vfs-node-item--time-details' : ''} ${file.presentation?.muted ? 'vfs-node-item--muted' : ''}" data-item-id="${id}" data-item-type="file">
       <div class="vfs-node-item__main-row ${isSelectionMode ? 'is-selection-mode' : ''}">
         ${checkboxHTML}
         <div class="vfs-node-item__content ${isActive ? 'is-active' : ''} ${isSelected ? 'is-selected' : ''}" data-action="select-and-open">
@@ -163,14 +169,14 @@ export const createFileItemHTML = (
           
           <div class="vfs-node-item__body">
             <div class="vfs-node-item__row-primary">
-              <span class="vfs-node-item__title" title="${escapeHTML(title)}" aria-label="${escapeHTML(title)}">${highlight(formatDisplayLabel(title), searchQueries)}</span>
+              <span class="vfs-node-item__title" title="${escapeHTML(title)}" aria-label="${escapeHTML(title)}">${highlight(hasTimeDetails ? title : formatDisplayLabel(title), searchQueries)}</span>
               ${subtitleIcons ? '' : icons}
               ${isPinned ? `<span class="vfs-node-item__pin" aria-hidden="true">${ui.icon('pin')}</span>` : ''}
               ${hasWaitingInput ? `<span class="vfs-node-item__indicator vfs-node-item__indicator--waiting" title="${escapeHTML(hasWaitingInput)}"></span>` : ''}
               ${hasUnreadUpdate && !hasWaitingInput ? '<span class="vfs-node-item__indicator"></span>' : ''}
             </div>
             ${subtitleHTML}
-            ${details}
+            ${timeDetails}
             <div class="vfs-node-item__row-secondary">
               <div class="vfs-node-item__secondary-left">
                 ${summaryHTML}
@@ -178,7 +184,7 @@ export const createFileItemHTML = (
               </div>
               <div class="vfs-node-item__secondary-right">
                 ${file.presentation?.fileDetails ? `<span class="vfs-node-item__size" title="${file.metadata.size === undefined ? '—' : `${file.metadata.size} B`}">${formatFileSize(file.metadata.size)}</span>` : ''}
-                <span class="vfs-node-item__timestamp" title="${formatDateTime(new Date(lastModified))}">${formatRelativeTime(lastModified)}</span>
+                ${timestamp}
                 ${badgesHTML}
               </div>
             </div>

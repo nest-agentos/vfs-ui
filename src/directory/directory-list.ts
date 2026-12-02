@@ -5,6 +5,7 @@ import { resolveDirectoryPresentation, type DirectoryPresentation, type Director
 import { decorateButton } from './controls';
 import { formatDisplayLabel } from '../utils/display-label';
 import { formatFileSize } from '../utils/file-size';
+import { recentActivityTime } from '../utils/helpers';
 import { DirectorySelection, type DirectoryBulkAction } from './directory-selection';
 import { FSError, matchesKeywords, searchKeywords } from '@nestos/vfs-core';
 import { createDirectoryBreadcrumbs, type DirectoryBreadcrumb } from './directory-breadcrumbs';
@@ -186,7 +187,7 @@ function renderEntry(body: HTMLTableSectionElement, entry: DirectoryEntry, optio
     open.className = 'workbench-directory__name'; open.disabled = !!entry.disabled;
     open.title = entryDetails(entry, presentation, created.title, modified.title);
     const label = open.lastElementChild!;
-    label.textContent = formatDisplayLabel(entry.name);
+    label.textContent = options.compactActivity ? entry.name : formatDisplayLabel(entry.name);
     if (options.compactActivity) {
         row.setAttribute('role', 'row');
         addActivityTime(label, entry.modified, modified.title, presentation, options.compactActivity.icon);
@@ -199,13 +200,27 @@ function renderEntry(body: HTMLTableSectionElement, entry: DirectoryEntry, optio
     addFavorite(name, entry.id, options.favorite, render, options.presentation);
     const size = row.insertCell(); size.textContent = formatFileSize(entry.size); size.dataset.column = 'size';
     if (entry.size !== undefined && Number.isFinite(entry.size) && entry.size >= 0) size.title = `${entry.size.toLocaleString(presentation.locale)} B`;
-    addTimestampCell(row, 'modified', modified);
-    row.insertCell().textContent = entryType(entry, presentation);
-    addTimestampCell(row, 'created', created);
+    addTimestampCell(row, 'modified', modified, options.compactActivity && presentation, entry.modified);
+    const type = row.insertCell(); type.textContent = entryType(entry, presentation); type.dataset.column = 'type';
+    addTimestampCell(row, 'created', created, options.compactActivity && presentation);
 }
-function addTimestampCell(row: HTMLTableRowElement, column: 'created' | 'modified', time: {text: string; title: string}): void {
+function addTimestampCell(row: HTMLTableRowElement, column: 'created' | 'modified', time: {text: string; title: string}, presentation?: DirectoryPresentation, value?: DirectoryEntry['modified']): void {
     const cell = row.insertCell();
-    cell.dataset.column = column; cell.textContent = time.text; cell.title = time.title;
+    cell.dataset.column = column;
+    cell.title = presentation ? `${presentation.t(column)}: ${time.title}` : time.title;
+    const icon = presentation?.columnIcons?.[column];
+    if (icon && time.text !== '—') {
+        const graphic = document.createElement('span');
+        graphic.className = 'workbench-icon'; graphic.setAttribute('aria-hidden', 'true');
+        graphic.innerHTML = icon; cell.append(graphic);
+        cell.setAttribute('aria-label', cell.title);
+    }
+    cell.append(time.text);
+    const recent = presentation && recentActivityTime(value, presentation.locale);
+    if (recent) {
+        const relative = document.createElement('span'); relative.className = 'workbench-directory__recent-activity';
+        relative.textContent = recent; cell.append(relative);
+    }
 }
 function addActivityTime(label: Element, value: DirectoryEntry['modified'], fullTime: string, presentation: DirectoryPresentation, icon?: string): void {
     if (value === undefined) return;

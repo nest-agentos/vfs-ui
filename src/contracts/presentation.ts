@@ -13,6 +13,7 @@ export interface VFSPresentationOptions {
     trace?<T>(label: string, work: () => Promise<T>): Promise<T>;
 }
 export interface VFSPresentation {
+    locale?: VFSPresentationOptions['locale'];
     t: Translate;
     icon(name: VFSIconName): string;
     fileIcon(filename: string, directory?: boolean): string;
@@ -27,6 +28,7 @@ const defaults: Record<VFSIconName, string> = { delete: ACTION_ICONS.delete, con
     more: FILE_BROWSER_ICONS.more, windows: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8h18M7 12h.01M10 12h7M7 16h.01M10 16h7"/></svg>' };
 export function createPresentation(options: VFSPresentationOptions = {}): VFSPresentation {
     return {
+        locale: options.locale,
         t: options.translate ?? ((key, params) => translate(key, params, options.locale)),
         icon: name => options.icons?.[name] ?? defaults[name],
         fileIcon: (name, directory = false) => options.fileIcon?.(name, directory) ?? fileTypeIcon(name, directory),

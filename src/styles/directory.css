@@ -104,6 +104,27 @@
 .workbench-directory__table th[data-column="modified"], .workbench-directory__table th[data-column="created"] { width: 20%; }
 .workbench-directory__table th[data-column="type"] { width: 12%; }
 
+@media (min-width: 769px) {
+    .workbench-directory[data-compact-activity] .workbench-directory__table { display: block; min-width: 0; }
+    .workbench-directory[data-compact-activity] :is(thead, tbody) { display: block; }
+    .workbench-directory[data-compact-activity] thead tr { display: flex; }
+    .workbench-directory[data-compact-activity] thead th:first-child { flex: 1; }
+    .workbench-directory[data-compact-activity] tbody tr { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); }
+    .workbench-directory[data-compact-activity] :is(th, td):first-child { grid-column: 1 / -1; width: auto; }
+    .workbench-directory[data-compact-activity] tr { border-bottom: 1px solid var(--mm-border-color, #e5e7eb); }
+    .workbench-directory[data-compact-activity] :is(th, td) { border-bottom: 0; }
+    .workbench-directory[data-compact-activity] :is(tbody td:first-child, thead th:first-child) { padding-block-end: 0; }
+    .workbench-directory[data-compact-activity] :is([data-column="size"], [data-column="type"], .workbench-directory__resize) { display: none; }
+    .workbench-directory[data-compact-activity] :is(th, td):is([data-column="created"], [data-column="modified"]) { width: auto; white-space: nowrap; }
+    .workbench-directory[data-compact-activity] tbody td:is([data-column="created"], [data-column="modified"]) {
+        display: flex; align-items: center; gap: 4px; padding-block: 2px 8px; font-size: 11px;
+    }
+    .workbench-directory[data-compact-activity] tbody td[data-column="created"] { grid-column: 1; grid-row: 2; }
+    .workbench-directory[data-compact-activity] tbody td[data-column="modified"] { grid-column: 2; grid-row: 2; }
+    .workbench-directory__recent-activity { margin-inline-start: 6px; }
+    .workbench-directory[data-compact-activity] tbody td .workbench-icon { width: 12px; height: 12px; flex-basis: 12px; }
+    .workbench-directory[data-compact-activity] tbody td .workbench-icon svg { width: 12px; height: 12px; }
+}
 @media (max-width: 768px) {
     .workbench-directory[data-compact-activity] .workbench-directory__table { display: block; min-width: 0; }
     .workbench-directory[data-compact-activity] .workbench-directory__table :is(tbody, thead, tbody tr) { display: block; }

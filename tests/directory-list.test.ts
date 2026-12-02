@@ -36,6 +36,27 @@ it('provides a compact last-activity line without repeating the creation date', 
     expect(time.textContent).not.toContain('01:23:45');
     expect(list.querySelectorAll('time')).toHaveLength(1);
 });
+it('shows relative activity only on the local calendar day and keeps long session titles intact', () => {
+    vi.useFakeTimers();
+    try {
+        vi.setSystemTime(new Date(2026, 11, 2, 12));
+        const title = 'Long session title '.repeat(5).trim();
+        const list = createDirectoryList({title: 'Sessions', path: '/', open() {}, compactActivity: {},
+            entries: [
+                {id: '/recent', name: title, type: 'session', modified: new Date(2026, 11, 2, 11, 55).getTime()},
+                {id: '/hours', name: 'Hours', type: 'session', modified: new Date(2026, 11, 2, 9).getTime()},
+                {id: '/earlier', name: 'Earlier', type: 'session', modified: new Date(2026, 11, 1, 23).getTime()},
+            ], presentation: {locale: 'en-US'}});
+        expect(list.querySelector('[data-resource-id="/recent"] button[title]')?.textContent).toContain(title);
+        expect([...list.querySelectorAll('.workbench-directory__recent-activity')].map(node => node.textContent))
+            .toEqual(expect.arrayContaining(['5 minutes ago', '3 hours ago']));
+        expect(list.querySelectorAll('.workbench-directory__recent-activity')).toHaveLength(2);
+        expect(list.querySelector('[data-resource-id="/earlier"] td[data-column="modified"]')?.textContent).not.toBe('—');
+    } finally {
+        vi.useRealTimers();
+    }
+});
+
 it('keeps timestamp sorting accessible with icon headers and formatted cells', () => {
     const list = createDirectoryList({title: 'Sessions', path: '/', open() {}, entries: [
         {id: '/a', name: 'A', type: 'session', created: 2000}, {id: '/b', name: 'B', type: 'session', created: 1000},

@@ -48,6 +48,16 @@ export const replacePathPrefix = (
     : path;
 };
 
+export function recentActivityTime(value?: string | number, locale?: string, now = new Date()): string {
+  if (value === undefined) return '';
+  const at = new Date(value);
+  const minutes = Math.floor((now.getTime() - at.getTime()) / 60_000);
+  if (at.toDateString() !== now.toDateString() || minutes < 0) return '';
+  const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+  if (minutes === 0) return format.format(0, 'second');
+  return minutes < 60 ? format.format(-minutes, 'minute') : format.format(-Math.floor(minutes / 60), 'hour');
+}
+
 export const formatRelativeTime = (timestamp?: string): string => {
   if (!timestamp) return '';
   try {
