@@ -43,6 +43,7 @@
 .workbench-directory__name { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; width: auto; line-height: 1.5; padding: 4px !important; }
 .workbench-directory__name > span:last-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workbench-directory__name .workbench-icon { align-self: flex-start; margin-top: 2px; }
+.workbench-directory__activity-time { display: none; }
 .workbench-directory__table td { vertical-align: middle; padding-block: 8px; color: var(--text-secondary, #64748b); }
 .workbench-directory__table td:first-child { color: inherit; }
 .workbench-directory__row-action { flex: 0 0 28px; width: 28px; padding: 4px !important; opacity: 0; }
@@ -96,5 +97,29 @@
 .workbench-directory__table { min-width: 840px; }
 .workbench-directory__table th[data-column="modified"], .workbench-directory__table th[data-column="created"] { width: 20%; }
 .workbench-directory__table th[data-column="type"] { width: 12%; }
+
+@media (max-width: 768px) {
+    .workbench-directory[data-compact-activity] .workbench-directory__table { display: block; min-width: 0; }
+    .workbench-directory[data-compact-activity] .workbench-directory__table :is(tbody, thead, tbody tr) { display: block; }
+    .workbench-directory[data-compact-activity] thead tr { display: flex; }
+    .workbench-directory[data-compact-activity] thead th { width: auto; white-space: nowrap; }
+    .workbench-directory[data-compact-activity] thead th:first-child { flex: 1; min-width: 0; }
+    .workbench-directory[data-compact-activity] :is(th[data-column="size"], th[data-column="type"], td:not(:first-child), .workbench-directory__resize) { display: none; }
+    .workbench-directory[data-compact-activity] .workbench-directory__name > span:last-child {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .workbench-directory[data-compact-activity] .workbench-directory__activity-time {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        margin-block-start: 2px;
+        color: var(--text-secondary, #64748b);
+        font-size: 11px;
+        line-height: 1.35;
+        font-variant-numeric: tabular-nums;
+    }
+    .workbench-directory__activity-time svg { display: block; inline-size: 12px; block-size: 12px; }
+}
 .workbench-directory .workbench-icon { display: inline-flex; width: 18px; height: 18px; flex: 0 0 18px; align-items: center; justify-content: center; }
 .workbench-directory .workbench-icon svg { display: block; width: 18px; height: 18px; max-width: 18px; max-height: 18px; }

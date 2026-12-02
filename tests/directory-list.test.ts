@@ -22,6 +22,20 @@ it('shows creation time last, sorts timestamps chronologically and keeps missing
     sort.click(); expect(list.querySelector('tbody tr')?.getAttribute('data-resource-id')).toBe('/a');
 });
 
+it('provides a compact last-activity line without repeating the creation date', () => {
+    const created = '2024-01-01T00:00:00Z', modified = '2026-02-01T01:23:45Z';
+    const list = createDirectoryList({title: 'Sessions', path: '/', open() {}, compactActivity: {icon: '<svg></svg>'},
+        entries: [{id: '/session', name: 'Long session title', type: 'session', created, modified},
+            {id: '/unknown', name: 'Unknown activity', type: 'session'}], presentation: {locale: 'en-US'}});
+    const open = list.querySelector<HTMLButtonElement>('[data-resource-id="/session"] .workbench-directory__name')!;
+    const time = open.querySelector('time')!;
+    expect(list.hasAttribute('data-compact-activity')).toBe(true);
+    expect(open.title).toContain(formatDateTime(created, 'en-US'));
+    expect(time.dateTime).toBe(modified.replace('45Z', '45.000Z'));
+    expect(time.title).toContain(formatDateTime(modified, 'en-US'));
+    expect(time.textContent).not.toContain('01:23:45');
+    expect(list.querySelectorAll('time')).toHaveLength(1);
+});
 it('injects presentation and business actions independently for each instance', async () => {
     const open = vi.fn(), toggle = vi.fn(async () => {}), trace = vi.fn(async (_name, work) => work());
     const make = (prefix: string) => createDirectoryList({title: prefix, path: '/', open, entries: [{id: 'resource', name: '<script>', type: 'custom'}],

@@ -1,4 +1,4 @@
-import {formatDateTime} from '@nestos/ui-common';
+import {formatCalendarDate, formatDateTime} from '@nestos/ui-common';
 import { DirectoryToolbar } from './directory-toolbar';
 import { installColumnResize } from './column-resize';
 import { resolveDirectoryPresentation, type DirectoryPresentation, type DirectoryPresentationOptions } from './presentation';
@@ -20,6 +20,7 @@ export interface DirectoryListOptions {
     breadcrumbs?: DirectoryBreadcrumb[];
     openDirectory?(id: string): void;
     initialSort?: {key: DirectorySortKey; ascending: boolean};
+    compactActivity?: {icon?: string};
     open(id: string): void; parent?: () => void; refresh?: () => Promise<DirectoryEntry[]>;
     actions?: { id?: string; primary?: boolean; label: string; run(): void; disabled?: boolean; disabledReason?: string; icon?: string; iconOnly?: boolean }[];
     menu?: (event: MouseEvent) => void;
@@ -59,6 +60,12 @@ export function createDirectoryList(input: DirectoryListOptions): HTMLElement {
     const scroll = document.createElement('div'); scroll.className = 'workbench-directory__table-scroll';
     const table = document.createElement('table'); scroll.append(table); table.className = 'workbench-directory__table';
     const head = table.createTHead().insertRow(), body = table.createTBody();
+    if (options.compactActivity) {
+        panel.dataset.compactActivity = '';
+        table.setAttribute('role', 'table');
+        head.parentElement!.setAttribute('role', 'rowgroup'); body.setAttribute('role', 'rowgroup');
+        head.setAttribute('role', 'row');
+    }
     let sort: DirectorySortKey = options.initialSort?.key ?? 'name', ascending = options.initialSort?.ascending ?? true;
     const selection = options.select ? new DirectorySelection(options.select, () => render(), options.bulkActions ?? [], refresh, fail, presentation) : undefined;
     addHeaders(head, selection, presentation, key => { ascending = sort === key ? !ascending : true; sort = key; render(); });
@@ -164,23 +171,49 @@ function renderEntry(body: HTMLTableSectionElement, entry: DirectoryEntry, optio
     const presentation = options.presentation;
     const row = body.insertRow(); row.dataset.resourceId = entry.id;
     row.classList.toggle('is-selected', !!selection?.ids.has(entry.id));
-    const open = action(entry.name, () => options.open(entry.id), entry.icon ?? options.presentation.fileIcon(entry.name, entry.type === 'directory')); open.className = 'workbench-directory__name'; open.disabled = !!entry.disabled; open.title = entryDetails(entry, options.presentation);
-    open.lastElementChild!.textContent = formatDisplayLabel(entry.name);
+    const createdText = date(presentation, entry.created), modifiedText = date(presentation, entry.modified);
+    const open = action(entry.name, () => options.open(entry.id), entry.icon ?? presentation.fileIcon(entry.name, entry.type === 'directory'));
+    open.className = 'workbench-directory__name'; open.disabled = !!entry.disabled;
+    open.title = entryDetails(entry, presentation, createdText, modifiedText);
+    const label = open.lastElementChild!;
+    label.textContent = formatDisplayLabel(entry.name);
+    if (options.compactActivity) {
+        row.setAttribute('role', 'row');
+        addActivityTime(label, entry.modified, modifiedText, presentation, options.compactActivity.icon);
+    }
     open.querySelector('.workbench-icon')!.classList.add('file-type-icon');
     const name = row.insertCell(); name.append(open);
+    if (options.compactActivity) name.setAttribute('role', 'cell');
     if (selection) { const checkbox = selection.checkbox(entry.id, entry.name); checkbox.disabled = !!entry.disabled; name.prepend(checkbox); }
     addContextMenu(row, name, entry.id, options.contextMenu, options.presentation);
     addFavorite(name, entry.id, options.favorite, render, options.presentation);
     const size = row.insertCell(); size.textContent = formatFileSize(entry.size); size.dataset.column = 'size';
     if (entry.size !== undefined && Number.isFinite(entry.size) && entry.size >= 0) size.title = `${entry.size.toLocaleString(presentation.locale)} B`;
-    row.insertCell().textContent = date(options.presentation, entry.modified);
-    row.insertCell().textContent = entryType(entry, options.presentation);
-    const created = row.insertCell(); created.dataset.column = 'created'; created.textContent = date(options.presentation, entry.created);
+    row.insertCell().textContent = modifiedText;
+    row.insertCell().textContent = entryType(entry, presentation);
+    const created = row.insertCell(); created.dataset.column = 'created'; created.textContent = createdText;
 }
-function entryDetails(entry: DirectoryEntry, presentation: DirectoryPresentation): string {
+function addActivityTime(label: Element, value: DirectoryEntry['modified'], fullTime: string, presentation: DirectoryPresentation, icon?: string): void {
+    if (value === undefined) return;
+    const at = new Date(value);
+    if (!Number.isFinite(at.getTime())) return;
+    const today = new Date();
+    const format: Intl.DateTimeFormatOptions = at.toDateString() === today.toDateString()
+        ? {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}
+        : {month: 'short', day: 'numeric', ...(at.getFullYear() === today.getFullYear() ? {} : {year: 'numeric'})};
+    const time = document.createElement('time'); time.className = 'workbench-directory__activity-time';
+    time.dateTime = at.toISOString(); time.title = `${presentation.t('modified')}: ${fullTime}`;
+    if (icon) {
+        const graphic = document.createElement('span'); graphic.setAttribute('aria-hidden', 'true');
+        graphic.innerHTML = icon; time.append(graphic);
+    }
+    time.append(formatCalendarDate(at, presentation.locale, format));
+    label.append(time);
+}
+function entryDetails(entry: DirectoryEntry, presentation: DirectoryPresentation, created: string, modified: string): string {
     return [entry.name, entry.description,
-        `${presentation.t('created')}: ${date(presentation, entry.created)}`,
-        `${presentation.t('modified')}: ${date(presentation, entry.modified)}`,
+        `${presentation.t('created')}: ${created}`,
+        `${presentation.t('modified')}: ${modified}`,
     ].filter(Boolean).join('\n');
 }
 function entryType(entry: DirectoryEntry, presentation: DirectoryPresentation): string {
