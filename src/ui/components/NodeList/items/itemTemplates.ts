@@ -96,7 +96,7 @@ export const createFileItemHTML = (
     uiSettings,
   } = props;
   const { isPinned = false } = custom;
-  const { unread: hasUnreadUpdate, attention: hasWaitingInput } = file.presentation ?? {};
+  const { unread: hasUnreadUpdate, attention: hasWaitingInput, rowStatus } = file.presentation ?? {};
   const summary = content?.summary || '';
   const connLabel = file.presentation?.subtitle;
   const icons = (file.presentation?.indicators ?? []).map(({icon, label}) => `<span class="vfs-node-item__semantic-icon" role="img" aria-label="${escapeHTML(label)}" title="${escapeHTML(label)}">${escapeHTML(icon)}</span>`).join('');
@@ -104,13 +104,16 @@ export const createFileItemHTML = (
   const subtitleHTML = subtitleIcons ? `<div class="vfs-node-item__conn-label vfs-node-item__conn-label--indicators"><span class="vfs-node-item__subtitle">${escapeHTML(connLabel ?? '')}</span>${connLabel && icons ? '<span aria-hidden="true">·</span>' : ''}${icons}</div>`
     : connLabel ? `<div class="vfs-node-item__conn-label">${escapeHTML(connLabel)}</div>` : '';
   const hasTimeDetails = !!file.presentation?.subtitleDetails?.length;
-  const details = (file.presentation?.subtitleDetails ?? []).map(({label, text, title, icon}) =>
-    `<div class="vfs-node-item__subtitle-detail" title="${escapeHTML(label + ' ' + title)}"><span aria-hidden="true">${icon}</span><span>${escapeHTML(label)}</span>${escapeHTML(text)}</div>`).join('');
+  const recent = hasTimeDetails ? recentActivityTime(lastModified, ui.locale) : '';
+  const details = (file.presentation?.subtitleDetails ?? []).map(({label, text, title, icon, relative}) =>
+    `<div class="vfs-node-item__subtitle-detail" title="${escapeHTML(label + ' ' + title)}"><span aria-hidden="true">${icon}</span><span>${escapeHTML(label)}</span>${escapeHTML(relative && recent ? recent : text)}</div>`).join('');
   const modified = new Date(lastModified);
   const timestamp = `<span class="vfs-node-item__timestamp" title="${formatDateTime(modified)}">${formatRelativeTime(lastModified)}</span>`;
-  const recent = hasTimeDetails ? recentActivityTime(lastModified, ui.locale) : '';
-  const recentLabel = recent ? `<span class="vfs-node-item__timestamp" title="${formatDateTime(modified)}">${recent}</span>` : '';
-  const timeDetails = hasTimeDetails ? `<div class="vfs-node-item__time-details">${details}${recentLabel}</div>` : '';
+  const timeDetails = hasTimeDetails ? `<div class="vfs-node-item__time-details">${details}</div>` : '';
+  const statusTip = rowStatus?.tooltip ?? '';
+  const statusIcon = rowStatus?.kind ? `<span class="vfs-node-item__row-status" data-state="${rowStatus.kind}" role="img"
+    aria-label="${escapeHTML(statusTip)}" title="${escapeHTML(statusTip)}"></span>` : '';
+  const titleTip = rowStatus?.kind || !statusTip ? title : `${title}\n${statusTip}`;
   const isReadOnly = policy.readOnly;
 
   const deleteBtnHTML = policy.inlineDelete ? createQuickDeleteHTML(isConfirmingDelete, ui) : '';
@@ -161,7 +164,7 @@ export const createFileItemHTML = (
     : '';
 
   return `
-    <div class="vfs-node-item ${file.presentation?.fileDetails ? 'vfs-node-item--file-details' : ''} ${hasTimeDetails ? 'vfs-node-item--time-details' : ''} ${file.presentation?.muted ? 'vfs-node-item--muted' : ''}" data-item-id="${id}" data-item-type="file">
+    <div class="vfs-node-item ${file.presentation?.fileDetails ? 'vfs-node-item--file-details' : ''} ${hasTimeDetails ? 'vfs-node-item--time-details' : ''} ${rowStatus ? 'vfs-node-item--status-title' : ''} ${file.presentation?.muted ? 'vfs-node-item--muted' : ''}" data-item-id="${id}" data-item-type="file">
       <div class="vfs-node-item__main-row ${isSelectionMode ? 'is-selection-mode' : ''}">
         ${checkboxHTML}
         <div class="vfs-node-item__content ${isActive ? 'is-active' : ''} ${isSelected ? 'is-selected' : ''}" data-action="select-and-open">
@@ -169,11 +172,13 @@ export const createFileItemHTML = (
           
           <div class="vfs-node-item__body">
             <div class="vfs-node-item__row-primary">
-              <span class="vfs-node-item__title" title="${escapeHTML(title)}" aria-label="${escapeHTML(title)}">${highlight(hasTimeDetails ? title : formatDisplayLabel(title), searchQueries)}</span>
+              <span class="vfs-node-item__title" title="${escapeHTML(titleTip)}" aria-label="${escapeHTML(title)}">${highlight(hasTimeDetails ? title : formatDisplayLabel(title), searchQueries)}</span>
               ${subtitleIcons ? '' : icons}
               ${isPinned ? `<span class="vfs-node-item__pin" aria-hidden="true">${ui.icon('pin')}</span>` : ''}
-              ${hasWaitingInput ? `<span class="vfs-node-item__indicator vfs-node-item__indicator--waiting" title="${escapeHTML(hasWaitingInput)}"></span>` : ''}
-              ${hasUnreadUpdate && !hasWaitingInput ? '<span class="vfs-node-item__indicator"></span>' : ''}
+              ${!rowStatus && hasWaitingInput ? `<span class="vfs-node-item__indicator vfs-node-item__indicator--waiting" title="${escapeHTML(hasWaitingInput)}"></span>` : ''}
+              ${!rowStatus && hasUnreadUpdate && !hasWaitingInput ? '<span class="vfs-node-item__indicator"></span>' : ''}
+              ${statusIcon}
+              ${rowStatus ? actionsHTML : ''}
             </div>
             ${subtitleHTML}
             ${timeDetails}
@@ -190,7 +195,7 @@ export const createFileItemHTML = (
             </div>
           </div>
           
-          ${actionsHTML}
+          ${rowStatus ? '' : actionsHTML}
         </div>
         ${policy.inlineDelete ? createQuickDeleteHTML(isConfirmingDelete, ui, true) : ''}
       </div>

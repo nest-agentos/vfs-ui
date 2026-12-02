@@ -90,3 +90,28 @@ it('bounds resource labels while retaining full escaped names for accessibility 
     expect(label.title).toBe(title); expect(label.getAttribute('aria-label')).toBe(title);
     expect(root.querySelector('tail')).toBeNull(); expect(node.metadata.title).toBe(title);
 });
+
+it('keeps status and actions on the title line and replaces the modification time for today', async () => {
+    const {createFileItemHTML} = await import('../src/ui/components/NodeList/items/itemTemplates');
+    const {createPresentation} = await import('../src/contracts/presentation');
+    vi.useFakeTimers();
+    try {
+        vi.setSystemTime(new Date(2026, 11, 2, 12));
+        const root = container();
+        root.innerHTML = createFileItemHTML({id: '/s', type: 'file', icon: '', version: '1',
+            metadata: {title: 'Session', path: '/s', tags: [], parentPath: '/', createdAt: '', lastModified: new Date(2026, 11, 2, 11, 55).toISOString(), custom: {}},
+            presentation: {rowStatus: {kind: 'blocked', tooltip: 'Waiting for approval'}, attention: 'legacy dot',
+                subtitleDetails: [{label: 'Modified', text: '11:55', title: 'Dec 2, 11:55:00', icon: '', relative: true}]}},
+        {uiSettings: {showTags: false, showBadges: false}, searchQueries: [], presentation: createPresentation({locale: 'en'})} as never,
+        {readOnly: false, inlineDelete: true} as never);
+        const status = root.querySelector('.vfs-node-item__row-primary > [data-state="blocked"]');
+        expect(status?.getAttribute('aria-label')).toBe('Waiting for approval');
+        expect(status?.nextElementSibling?.classList.contains('vfs-node-item__actions')).toBe(true);
+        expect(root.querySelector('.vfs-node-item__indicator')).toBeNull();
+        const time = root.querySelector<HTMLElement>('.vfs-node-item__time-details')!;
+        expect(time.textContent).toBe('Modified5 minutes ago');
+        expect(time.querySelector<HTMLElement>('[title]')?.title).toContain('11:55:00');
+    } finally {
+        vi.useRealTimers();
+    }
+});

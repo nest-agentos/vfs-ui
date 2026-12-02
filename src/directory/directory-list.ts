@@ -215,12 +215,11 @@ function addTimestampCell(row: HTMLTableRowElement, column: 'created' | 'modifie
         graphic.innerHTML = icon; cell.append(graphic);
         cell.setAttribute('aria-label', cell.title);
     }
-    cell.append(time.text);
     const recent = presentation && recentActivityTime(value, presentation.locale);
     if (recent) {
         const relative = document.createElement('span'); relative.className = 'workbench-directory__recent-activity';
         relative.textContent = recent; cell.append(relative);
-    }
+    } else cell.append(time.text);
 }
 function addActivityTime(label: Element, value: DirectoryEntry['modified'], fullTime: string, presentation: DirectoryPresentation, icon?: string): void {
     if (value === undefined) return;

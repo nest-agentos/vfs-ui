@@ -32,7 +32,7 @@ export interface NodePresentation {
   fileDetails?: boolean;
   subtitle?: string;
   /** Host-provided subtitle details. Icons are trusted markup. */
-  subtitleDetails?: readonly {label: string; text: string; title: string; icon: string}[];
+  subtitleDetails?: readonly {label: string; text: string; title: string; icon: string; relative?: boolean}[];
   badges?: readonly string[];
   /** Host-supplied semantic icons, shown beside the title independently of tag preferences. */
   indicators?: readonly {icon: string; label: string}[];
@@ -41,6 +41,8 @@ export interface NodePresentation {
   muted?: boolean;
   /** Hide visible pills while retaining tag metadata for queries. */
   showTags?: boolean;
+  /** Compact status at the end of a resource title. An omitted kind keeps diagnostics in the title tooltip. */
+  rowStatus?: {kind?: 'blocked' | 'running' | 'failed' | 'completed'; tooltip?: string};
   attention?: string;
   unread?: boolean;
 }
