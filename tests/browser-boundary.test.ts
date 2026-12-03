@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
-import { createVFSBrowser, createVFSUI, fromVFS, type ActionContext, type BrowserAction, type BrowserNode, type BrowserSource } from '../src';
+import { createVFSBrowser, createVFSNavigation, createVFSUI, fromVFS, type ActionContext, type BrowserAction, type BrowserNode, type BrowserSource } from '../src';
 import { createVFS, MemoryBackend } from '@nestos/vfs-core';
 import { ActionRunner } from '../src/interaction/ActionRunner';
 import { CommandBus } from '../src/interaction/CommandBus';
@@ -36,6 +36,28 @@ it('supports explicit touch selection from zero items, batch actions, cancel and
 function source(nodes = entries): BrowserSource {
   return { get: async id => nodes.find(node => node.id === id), children: async parent => nodes.filter(node => node.parentId === parent), subscribe: () => () => {} };
 }
+it('refreshes projected navigation without losing expansion, stable selection, or the host current row', async () => {
+  const root = container(), open = vi.fn();
+  const child: BrowserNode = {...entries[1]!, display: {current: true, rowStatus: {kind: 'running', tooltip: 'In progress'},
+    subtitleDetails: [{label: 'Created', text: 'Today', title: 'Today', icon: '', dateTime: '2026-12-03'}]}};
+  const flat: BrowserNode = {id: 'other', parentId: null, kind: 'file', label: 'Other'};
+  const navigation = createVFSNavigation({container: root, items: [entries[0]!, child, flat], onActivate: open});
+  cleanups.push(() => navigation.destroy());
+  await navigation.start();
+  await navigation.reveal(child.id);
+  open.mockClear();
+  navigation.select([child.id, flat.id]);
+  await navigation.setItems([entries[0]!, {...child, label: 'Updated'}]);
+  expect(navigation.getSnapshot().expandedIds).toContain('drawer');
+  expect(navigation.getSnapshot().selectedIds).toEqual([child.id]);
+  expect(root.querySelector('.vfs-node-item__content.is-active')?.textContent).toContain('Updated');
+  expect(root.querySelector('[data-state="running"]')?.getAttribute('aria-label')).toBe('In progress');
+  expect(root.querySelector('time')?.dateTime).toBe('2026-12-03');
+  expect(open).not.toHaveBeenCalled();
+  await expect(navigation.setItems([child, child])).rejects.toThrow('Duplicate navigation item ID');
+  expect(root.textContent).toContain('Updated');
+});
+
 it('shows window management only with a host callback and releases count subscriptions', async () => {
   const root = container(), open = vi.fn(); let changed = () => {}, count = 2;
   const unsubscribe = vi.fn();

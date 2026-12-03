@@ -40,7 +40,9 @@ await manager.dispose();
 
 ## 自定义数据源与接入接口
 
-可以直接实现公开的 `BrowserSource`，不创建 VFS：
+宿主已持有导航快照时，使用 `createVFSNavigation({container, items, actions, onActivate})`。`items` 使用稳定 ID 和可选的父子关系，替换时调用 `await navigation.setItems(items)`。更新保留仍存在的选择和展开状态。`BrowserNode.display` 可传入当前项、状态和时间展示，业务含义及授权由宿主决定。
+
+需要按父项加载或订阅上游变化时，可以直接实现公开的 `BrowserSource`：
 
 ```ts
 import { createVFSBrowser, type BrowserNode, type BrowserSource } from '@nestos/vfs-ui';

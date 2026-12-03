@@ -19,6 +19,7 @@ export interface BrowserNode {
   readonly readOnly?: boolean;
   readonly presentation?: 'row' | 'drawer';
   readonly titleLayout?: 'inline' | 'stacked';
+  readonly display?: Pick<import('./types').NodePresentation, 'current' | 'rowStatus' | 'subtitle' | 'subtitleDetails' | 'badges' | 'indicators' | 'indicatorPlacement'>;
 }
 export interface SourceChange { readonly parentIds?: readonly (string | null)[] }
 /** IDs are opaque. Only the VFS adapter interprets paths. */

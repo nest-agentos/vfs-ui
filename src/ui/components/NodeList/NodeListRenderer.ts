@@ -190,7 +190,7 @@ export class NodeListRenderer {
     confirmDeleteId: string | null
   ): FileItemProps {
     return {
-      isActive: item.id === state.activeId,
+      isActive: item.presentation?.current ?? item.id === state.activeId,
       isSelected: state.selectedItemIds.has(item.id),
       isSelectionMode: !state.readOnly && (this.selectionMode || state.selectedItemIds.size > 1),
       isOutlineExpanded: state.expandedOutlineIds.has(item.id),
@@ -213,7 +213,7 @@ export class NodeListRenderer {
       favorite: this.favoriteAction?.state(item),
       isLeaf: this.leafDirectory?.(item),
       isCard: this.cardDirectory?.(item) ?? item.presentation?.layout === 'drawer',
-      isActive: item.id === state.activeId,
+      isActive: item.presentation?.current ?? item.id === state.activeId,
       isExpanded: !this.leafDirectory?.(item) && (state.expandedFolderIds.has(item.id) || !!state.searchQuery),
       dirSelectionState: this.selectionHandler.getFolderSelectionState(
         item,

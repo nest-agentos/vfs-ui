@@ -24,6 +24,8 @@ export interface ParseResult {
 // --- Core UI Data Model ---
 
 export interface NodePresentation {
+  /** Host-owned current location, independent of the interactive selection. */
+  current?: boolean;
   /** Expandable resource group; its contents and commands belong to the host. */
   layout?: 'row' | 'drawer';
   titleLayout?: 'inline' | 'stacked';
@@ -32,7 +34,7 @@ export interface NodePresentation {
   fileDetails?: boolean;
   subtitle?: string;
   /** Host-provided subtitle details. Icons are trusted markup. */
-  subtitleDetails?: readonly {label: string; text: string; title: string; icon: string; relative?: boolean}[];
+  subtitleDetails?: readonly {label: string; text: string; title: string; icon: string; relative?: boolean; dateTime?: string}[];
   badges?: readonly string[];
   /** Host-supplied semantic icons, shown beside the title independently of tag preferences. */
   indicators?: readonly {icon: string; label: string}[];

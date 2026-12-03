@@ -14,6 +14,7 @@ export type { VFSColumnsOptions } from './shell/ColumnLayout';
 export type { VFSToolbarOptions, VFSToolbarContext, VFSToolbarAction, VFSActionDefinition, VFSActionContext, VFSActionPlacement } from './ui/components/NodeList/toolbar';
 
 export { createVFSBrowser, VFSBrowser, type BrowserOptions } from './browser/Browser';
+export {createVFSNavigation, VFSNavigation, type NavigationOptions} from './browser/Navigation';
 export { fromVFS, type VFSDataOptions } from './browser/from-vfs';
 export type { BrowserNode, BrowserSource, ResourceRef, SourceChange } from './contracts/source';
 export type { BrowserAction, ActionContext } from './browser/actions';

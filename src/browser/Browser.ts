@@ -13,7 +13,7 @@ export interface BrowserOptions {
   presentation?: VFSPresentationOptions;
   appearance?: import('../contracts/components').VFSListAppearance;
   sort?: VFSListSort;
-  selection?: boolean;
+  selection?: boolean | (() => boolean);
   activateDirectories?: boolean;
   windowManagement?: import('../ui/components/WindowManagement').WindowManagementOptions;
   navigationHeader?: import('../contracts/components').VFSNavigationHeader;
@@ -82,7 +82,8 @@ export class VFSBrowser {
       onClick: () => this.execute(action, target) }));
   }
   private toolbar(): void {
-    this.shell.setToolbar({ ...this.options.toolbarOptions, selectionToggle: this.options.selection, definitions: this.actions.map(action => ({
+    const selection = this.options.selection;
+    this.shell.setToolbar({ ...this.options.toolbarOptions, selectionToggle: typeof selection === 'function' ? selection() : selection, definitions: this.actions.map(action => ({
       id: action.id, label: action.label, iconHTML: action.iconHTML,
       placement: context => {
         const target = context.origin === 'menu' ? context.target ?? undefined : undefined;

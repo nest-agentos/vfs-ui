@@ -105,8 +105,11 @@ export const createFileItemHTML = (
     : connLabel ? `<div class="vfs-node-item__conn-label">${escapeHTML(connLabel)}</div>` : '';
   const hasTimeDetails = !!file.presentation?.subtitleDetails?.length;
   const recent = hasTimeDetails ? recentActivityTime(lastModified, ui.locale) : '';
-  const details = (file.presentation?.subtitleDetails ?? []).map(({label, text, title, icon, relative}) =>
-    `<div class="vfs-node-item__subtitle-detail" title="${escapeHTML(label + ' ' + title)}"><span aria-hidden="true">${icon}</span><span>${escapeHTML(label)}</span>${escapeHTML(relative && recent ? recent : text)}</div>`).join('');
+  const details = (file.presentation?.subtitleDetails ?? []).map(({label, text, title, icon, relative, dateTime}) => {
+    const value = escapeHTML(relative && recent ? recent : text);
+    const detail = dateTime ? `<time datetime="${escapeHTML(dateTime)}">${value}</time>` : value;
+    return `<div class="vfs-node-item__subtitle-detail" title="${escapeHTML(label + ' ' + title)}"><span aria-hidden="true">${icon}</span><span>${escapeHTML(label)}</span>${detail}</div>`;
+  }).join('');
   const modified = new Date(lastModified);
   const timestamp = `<span class="vfs-node-item__timestamp" title="${formatDateTime(modified)}">${formatRelativeTime(lastModified)}</span>`;
   const timeDetails = hasTimeDetails ? `<div class="vfs-node-item__time-details">${details}</div>` : '';
