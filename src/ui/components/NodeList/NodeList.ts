@@ -238,12 +238,8 @@ export class NodeList extends BaseComponent<NodeListState> {
           this.state.visibleItemIds
         ),
       onDeselectAll: () => this.setSelectionMode(false),
-      onBulkDelete: () => { void this.contextMenuHandler.run('bulk-delete').catch(() => {}); },
-      onBulkMove: () => { void this.contextMenuHandler.run('bulk-move').catch(() => {}); },
-      onBulkArchive: () => { void this.contextMenuHandler.run('bulk-archive').catch(() => {}); },
-      onSettingsClick: () =>
-        this.settingsPopover.toggle(this.state.uiSettings),
-    });
+      onAction: action => { void this.contextMenuHandler.run(action).catch(() => {}); },
+    }, this.ui);
 
     this.renderer = new NodeListRenderer({ actions: this.actions, presentation: this.ui, selectionHandler: this.selectionHandler, leafDirectory: options.leafDirectory,
       cardDirectory: options.cardDirectory, directoryPreview: options.directoryPreview, favoriteAction: options.favoriteAction,
@@ -316,7 +312,8 @@ export class NodeList extends BaseComponent<NodeListState> {
     this.newControlsEl.classList.toggle('vfs-node-list__new-controls--transfer-only', !!options.hiddenActions?.includes('create-file') && !!options.hiddenActions?.includes('create-directory'));
     this.newControlsEl.innerHTML = toolbarHTML(options, this.fileCreation?.label ?? this.ui.t('vfs.toolbar.file'), this.ui);
     const select = this.newControlsEl.querySelector<HTMLButtonElement>('[data-action="select-items"]');
-    if (select && this.navigationHeader?.layout === 'inline') select.textContent = this.ui.t('vfs.toolbar.selectHint');
+    if (select && this.navigationHeader?.layout === 'inline' && this.navigationHeader.primaryAction !== 'select-items')
+      select.textContent = this.ui.t('vfs.toolbar.selectHint');
     this.container.querySelector('.vfs-node-list__secondary-action')?.remove();
     if (options.secondary) {
       const button = document.createElement('button'); button.type = 'button'; button.className = 'vfs-node-list__secondary-action';
@@ -783,8 +780,7 @@ export class NodeList extends BaseComponent<NodeListState> {
     this.footerEl.style.display = shouldShowFooter ? '' : 'none';
 
     this.footer.render({
-      canDelete: this.contextMenuHandler.allows('bulk-delete'), canMove: this.contextMenuHandler.allows('bulk-move'),
-      canArchive: this.contextMenuHandler.allows('bulk-archive'),
+      actions: isBulkMode ? this.contextMenuHandler.footerActions() : [],
       selectionStatus: this.state.selectionStatus,
       selectedCount: this.state.selectedItemIds.size,
       selectionMode: this.selectionMode,

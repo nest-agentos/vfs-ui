@@ -15,6 +15,8 @@ export interface ContextMenuConfig<T extends object = VFSNodeUI> {
     /** Present individually resolved resources consistently with list projections. */
     mapItem?(item: T): T;
     items?: ContextMenuBuilder<T>; bulkItems?(items: T[], defaults: MenuItem<T>[]): MenuItem<T>[];
+    /** Present the declared bulk actions in the selection bar. */
+    showBulkActions?: boolean;
 }
 export interface FileCreationConfig {
     resolveParent?(path: string | null): string | null;

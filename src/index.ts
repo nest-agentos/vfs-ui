@@ -15,6 +15,7 @@ export type { VFSToolbarOptions, VFSToolbarContext, VFSToolbarAction, VFSActionD
 
 export { createVFSBrowser, VFSBrowser, type BrowserOptions } from './browser/Browser';
 export {createVFSNavigation, VFSNavigation, type NavigationOptions} from './browser/Navigation';
+export {formatNavigationTimestamp, navigationTimeDetails} from './browser/navigation-time';
 export { fromVFS, type VFSDataOptions } from './browser/from-vfs';
 export type { BrowserNode, BrowserSource, ResourceRef, SourceChange } from './contracts/source';
 export type { BrowserAction, ActionContext } from './browser/actions';

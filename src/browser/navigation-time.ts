@@ -1,0 +1,25 @@
+import {formatCalendarDate} from '@nestos/ui-common';
+import {createPresentation, type VFSPresentationOptions} from '../contracts/presentation';
+import type {NodePresentation} from '../contracts/types';
+
+export function formatNavigationTimestamp(date: Date, locale?: string, today = new Date()) {
+  const clock: Intl.DateTimeFormatOptions = {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'};
+  const day: Intl.DateTimeFormatOptions = {month: 'short', day: 'numeric', ...clock};
+  const full: Intl.DateTimeFormatOptions = {year: 'numeric', ...day};
+  const fields = date.toDateString() === today.toDateString() ? clock : date.getFullYear() === today.getFullYear() ? day : full;
+  return {text: formatCalendarDate(date, locale, fields), title: formatCalendarDate(date, locale, full)};
+}
+
+export function navigationTimeDetails(times: {createdAt?: string | number; modifiedAt?: string | number},
+  options?: VFSPresentationOptions): NonNullable<NodePresentation['subtitleDetails']> {
+  const ui = createPresentation(options);
+  const fields = [
+    [times.createdAt, 'workbench.created', 'calendar', false],
+    [times.modifiedAt, 'workbench.modified', 'clock', true],
+  ] as const;
+  return fields.flatMap(([value, label, icon, relative]) => {
+    const date = new Date(value ?? NaN);
+    if (!(date.getTime() > 0)) return [];
+    return [{...formatNavigationTimestamp(date, ui.locale), label: ui.t(label), icon: ui.icon(icon), relative, dateTime: date.toISOString()}];
+  });
+}

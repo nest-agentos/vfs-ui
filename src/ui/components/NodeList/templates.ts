@@ -6,6 +6,7 @@ import { FILE_BROWSER_ICONS } from '../../../utils/icons';
  */
 import { escapeHTML } from '../../../utils/local';
 import type { UISettings, MenuItem } from '../../../contracts/types';
+import type { FooterProps } from './Footer';
 
 export const createItemInputHTML = (creating: {
   type: 'file' | 'directory';
@@ -30,33 +31,30 @@ export const createContextMenuHTML = (items: MenuItem[]): string => {
     .join('')}</ul></div>`;
 };
 
-export const createFooterHTML = ({
-  selectionStatus,
-  selectedCount,
-  isReadOnly,
-  selectionMode,
-}: {
-  selectionStatus: 'none' | 'partial' | 'all';
-  selectedCount: number;
-  isReadOnly: boolean;
-  selectionMode?: boolean;
-}): string => {
-  if (isReadOnly || !selectionMode && selectedCount <= 1) return '';
+const bulkIcons: Record<string, string> = {'bulk-move': FILE_BROWSER_ICONS.move, 'bulk-delete': FILE_BROWSER_ICONS.delete, 'bulk-archive': FILE_BROWSER_ICONS.archive};
 
-  const checkbox = `<input type="checkbox" class="vfs-node-list__footer-checkbox" data-action="toggle-select-all" 
-    title="${selectionStatus === 'all' ? '全部取消' : '全选'}" ${selectionStatus === 'all' ? 'checked' : ''}>`;
+export const createFooterHTML = ({selectionStatus, selectedCount, isReadOnly, selectionMode, actions}: FooterProps,
+  ui = defaultPresentation): string => {
+  if (isReadOnly || !selectionMode && selectedCount <= 1) return '';
+  const selectAll = escapeHTML(ui.t(selectionStatus === 'all' ? 'vfs.selection.clearAll' : 'vfs.selection.selectAll'));
+  const cancel = escapeHTML(ui.t('vfs.selection.cancel'));
+  const count = escapeHTML(ui.t('vfs.selection.count', {count: selectedCount}));
+  const buttons = actions.map(({id, label, iconHTML, danger, disabled}) => {
+    const name = escapeHTML(label), icon = iconHTML || bulkIcons[id];
+    return `<button type="button" class="vfs-node-list__bulk-bar-btn${danger || id === 'bulk-delete' ? ' vfs-node-list__bulk-bar-btn--danger' : ''}"
+      data-action="${escapeHTML(id)}" title="${name}" aria-label="${name}" ${disabled ? 'disabled hidden' : ''}>${icon || name}</button>`;
+  }).join('');
 
   return `
     <div class="vfs-node-list__bulk-bar">
       <div class="vfs-node-list__bulk-bar-info">
-        ${checkbox}
-        <span>已选择 ${selectedCount} 项</span>
-        <button data-action="deselect-all" class="vfs-node-list__bulk-bar-btn--text" title="全部取消">取消</button>
+        <input type="checkbox" class="vfs-node-list__footer-checkbox" data-action="toggle-select-all"
+          title="${selectAll}" aria-label="${selectAll}" ${selectionStatus === 'all' ? 'checked' : ''}>
+        <span>${count}</span>
+        <button type="button" data-action="deselect-all" class="vfs-node-list__bulk-bar-btn--text">${cancel}</button>
       </div>
       <div class="vfs-node-list__bulk-bar-actions">
-        <button class="vfs-node-list__bulk-bar-btn" data-action="bulk-move" title="移动...">${FILE_BROWSER_ICONS.move}</button>
-        <button class="vfs-node-list__bulk-bar-btn vfs-node-list__bulk-bar-btn--danger" data-action="bulk-delete" title="删除">${FILE_BROWSER_ICONS.delete}</button>
-        <button class="vfs-node-list__bulk-bar-btn" data-action="bulk-archive" title="归档">${FILE_BROWSER_ICONS.archive}</button>
+        ${buttons}
       </div>
     </div>`;
 };

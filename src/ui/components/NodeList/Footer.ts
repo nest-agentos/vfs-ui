@@ -3,55 +3,41 @@
  * @desc Bulk action footer bar.
  */
 import { createFooterHTML } from './templates';
+import type { VFSPresentation } from '../../../contracts/presentation';
+import type { MenuItem } from '../../../contracts/types';
 
 export interface FooterProps {
   selectionStatus: 'none' | 'partial' | 'all';
   selectedCount: number;
   selectionMode?: boolean;
   isReadOnly: boolean;
-  canDelete?: boolean;
-  canMove?: boolean;
-  canArchive?: boolean;
+  actions: readonly Exclude<MenuItem, {type: 'separator'}>[];
 }
 
 export interface FooterCallbacks {
   onSelectAllToggle: () => void;
-  onBulkDelete: () => void;
-  onBulkMove: () => void;
-  onBulkArchive?: () => void;
-  onSettingsClick: () => void;
+  onAction: (id: string) => void;
   onDeselectAll: () => void;
 }
 
 export class Footer {
   constructor(
     private element: HTMLElement,
-    private callbacks: FooterCallbacks
+    private callbacks: FooterCallbacks,
+    private ui: VFSPresentation,
   ) {
     element.addEventListener('click', (e: MouseEvent) => {
-      const action = (e.target as Element)
-        .closest('[data-action]')
-        ?.getAttribute('data-action');
-      if (!action || (e.target as HTMLInputElement).disabled) return;
-
-      const handlers: Record<string, () => void> = {
-        'toggle-select-all': this.callbacks.onSelectAllToggle,
-        'bulk-delete': this.callbacks.onBulkDelete,
-        'bulk-move': this.callbacks.onBulkMove,
-        'bulk-archive': () => this.callbacks.onBulkArchive?.(),
-        settings: this.callbacks.onSettingsClick,
-        'deselect-all': this.callbacks.onDeselectAll,
-      };
-      handlers[action]?.();
+      const control = (e.target as Element).closest<HTMLInputElement | HTMLButtonElement>('[data-action]');
+      const action = control?.dataset.action;
+      if (!action || control.disabled) return;
+      if (action === 'toggle-select-all') this.callbacks.onSelectAllToggle();
+      else if (action === 'deselect-all') this.callbacks.onDeselectAll();
+      else this.callbacks.onAction(action);
     });
   }
 
   render(props: FooterProps): void {
-    this.element.innerHTML = createFooterHTML(props);
-    for (const [action, allowed] of [['bulk-delete', props.canDelete], ['bulk-move', props.canMove], ['bulk-archive', props.canArchive ?? false]] as const) {
-      const button = this.element.querySelector<HTMLButtonElement>(`[data-action="${action}"]`);
-      if (button) { button.hidden = allowed === false; button.disabled ||= allowed === false; }
-    }
+    this.element.innerHTML = createFooterHTML(props, this.ui);
     const checkbox = this.element.querySelector<HTMLInputElement>(
       '.vfs-node-list__footer-checkbox'
     );

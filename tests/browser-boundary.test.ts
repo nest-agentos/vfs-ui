@@ -22,7 +22,7 @@ it('supports explicit touch selection from zero items, batch actions, cancel and
   expect(root.querySelector('[data-action="delete-init"]')).toBeNull();
   browser.setSelectionMode(true);
   expect(root.querySelectorAll('input[data-action="toggle-selection"]')).toHaveLength(2);
-  expect(root.querySelector<HTMLButtonElement>('.vfs-node-list__footer [data-action="bulk-delete"]')!.hidden).toBe(true);
+  expect(root.querySelector('.vfs-node-list__footer [data-action="bulk-delete"]')).toBeNull();
   root.querySelector<HTMLElement>('[data-item-id="one"]')!.click();
   root.querySelector<HTMLElement>('[data-item-id="two"]')!.click();
   expect(browser.getSelection().map(node => node.id)).toEqual(['one', 'two']); expect(activate).not.toHaveBeenCalled();
@@ -105,7 +105,7 @@ it('does not let the bulk footer bypass the host menu policy', async () => {
   await fs.driver.createFile({ name: 'another.md', content: 'Keep' });
   const root = container(), ui = createVFSUI({ sessionListContainer: root, persistence: false, contextMenu: { bulkItems: () => [] } }, fs);
   cleanups.push(() => ui.destroy()); await ui.start(); ui.setSelection(['/safe.md', '/another.md']);
-  expect(root.querySelector<HTMLButtonElement>('.vfs-node-list__footer [data-action="bulk-delete"]')?.hidden).toBe(true);
+  expect(root.querySelector('.vfs-node-list__footer [data-action="bulk-delete"]')).toBeNull();
   root.querySelector<HTMLButtonElement>('.vfs-node-list__footer [data-action="bulk-delete"]')?.click();
   expect(await fs.driver.exists('/safe.md')).toBe(true);
   const snapshot = ui.getSnapshot(); expect(Object.isFrozen(snapshot.selectedIds)).toBe(true);

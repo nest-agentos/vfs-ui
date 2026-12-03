@@ -33,12 +33,15 @@ export class VFSNavigation extends VFSBrowser {
   private startPromise?: Promise<void>;
   private closed = false;
   private readonly catalog: NavigationSource;
+  private readonly container: HTMLElement;
 
   constructor({items = [], ...options}: NavigationOptions) {
     const source = new NavigationSource();
     source.replace(items);
     super({...options, source});
     this.catalog = source;
+    this.container = options.container;
+    this.container.classList.add('vfs-ui--navigation');
   }
 
   override start(): Promise<void> {
@@ -62,6 +65,7 @@ export class VFSNavigation extends VFSBrowser {
     if (this.closed) return;
     this.closed = true;
     super.destroy();
+    this.container.classList.remove('vfs-ui--navigation');
   }
 }
 

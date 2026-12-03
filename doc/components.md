@@ -66,6 +66,8 @@ await browser.start();
 
 普通列表默认将搜索、常用图标动作与更多菜单放在同一行，宿主无需重复配置；已有外围标题时设置 `appearance.showTitle: false`。显式 `navigationHeader.layout: stacked`、`toolbar: compact` 与 `toolbarContainer` 保留自定义布局。图标动作保留 title 和 aria-label，多选入口可由宿主选择是否提供。
 
+`createVFSNavigation` 接收宿主提供的资源快照和动作。带 `selection` 位置的 `BrowserAction` 共用多选栏和批量菜单，使用同一套可见、可用条件及执行前检查。导航放在有高度约束的 flex 容器中时，由列表内容区滚动，搜索和多选栏留在可视区域。`navigationTimeDetails({createdAt, modifiedAt}, presentation)` 统一生成带图标、可访问名称和机器可读时间的行信息，宿主只传入已知时间。
+
 `BrowserSource` 只有 `get(id, signal?)`、`children(parentId, signal?)`、`subscribe(listener)`。ID 是不可解析的显示身份，父链来自 parentId。BrowserNode 的 `kind` 明确区分 file/directory/group，`resource?: { viewId, path }` 是真实资源引用。分组没有默认文件动作；源范围由 fromVFS 的 root 限定，实际读写权限仍由 IFileSystem 校验。
 
 SourceAdapter 将公开节点映射到内部展示模型，支持懒加载、展开恢复、变化订阅与取消。全量刷新先准备已加载分支（含未展开的投影容器），完成后一次发布；等待及失败保留旧树，展开状态以用户当前操作为准。搜索当前已加载条目，不隐式扫描整个文件系统。

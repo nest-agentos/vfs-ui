@@ -54,7 +54,7 @@ export class VFSBrowser {
       } : undefined,
       windowManagement: options.windowManagement, navigationHeader: options.navigationHeader, activateDirectories: options.activateDirectories, title: options.title, searchPlaceholder: options.searchPlaceholder, presentation: options.presentation, appearance: options.appearance, sort: options.sort, autoSelectFirst: false, persistence: false, onError: options.onError,
       contextMenu: { items: (_item, defaults) => defaults.filter(entry => entry.type !== 'separator'
-        && this.actions.some(action => action.id === entry.id)), bulkItems: () => this.menu('selection') },
+        && this.actions.some(action => action.id === entry.id)), bulkItems: () => this.menu('selection'), showBulkActions: true },
     });
     this.cleanups.push(this.shell.on('stateChanged', () => this.toolbar()));
     this.cleanups.push(this.shell.on('sessionSelected', ({ item }) => { if (item) options.onActivate?.(resource(item)); }));

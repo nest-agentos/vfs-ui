@@ -108,6 +108,11 @@ export class ContextMenuHandler {
   allows(action: string, item: VFSNodeUI | null = null): boolean {
     return this.actions(item).some(entry => entry.type !== 'separator' && entry.id === action && !entry.disabled);
   }
+  footerActions(): Exclude<MenuItem, {type: 'separator'}>[] {
+    const actions = this.actions(null).filter(item => item.type !== 'separator');
+    if (this.contextMenuConfig?.showBulkActions) return actions;
+    return actions.filter(item => !item.disabled && ['bulk-move', 'bulk-delete', 'bulk-archive'].includes(item.id));
+  }
   run(action: string, item: VFSNodeUI | null = null, position = { x: 0, y: 0 }): Promise<void> {
     const entry = this.actions(item).find(entry => entry.type !== 'separator' && entry.id === action && !entry.disabled);
     if (!entry || entry.type === 'separator' || entry.disabled) return Promise.resolve();

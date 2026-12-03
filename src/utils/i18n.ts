@@ -1,5 +1,11 @@
 const dictionaries: Record<string, Record<string, string>> = {
   "zh-CN": {
+    "vfs.selection.selectAll": "全选",
+    "vfs.selection.clearAll": "全部取消",
+    "vfs.selection.cancel": "取消",
+    "vfs.selection.count": "已选择 {count} 项",
+    "workbench.created": "创建时间",
+    "workbench.modified": "修改时间",
     "workbench.opened": "窗口列表",
     "workbench.sidebarViews": "侧栏视图",
     "workbench.resizeSidebar": "调整侧栏宽度",
@@ -46,6 +52,12 @@ const dictionaries: Record<string, Record<string, string>> = {
     "action.delete": "删除"
   },
   "en": {
+    "vfs.selection.selectAll": "Select all",
+    "vfs.selection.clearAll": "Clear all",
+    "vfs.selection.cancel": "Cancel",
+    "vfs.selection.count": "{count} selected",
+    "workbench.created": "Created",
+    "workbench.modified": "Modified",
     "workbench.opened": "Open windows",
     "workbench.sidebarViews": "Sidebar views",
     "workbench.resizeSidebar": "Resize sidebar",
