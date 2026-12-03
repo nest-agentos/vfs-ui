@@ -169,6 +169,21 @@ export class NodeListRenderer {
           }));
           if (preview.expanded) childrenContainer.scrollTop = scrollTop;
         }
+      } else if (item.type === 'file' && item.children?.length) {
+        const isExpanded = state.expandedFolderIds.has(item.id) || !!state.searchQuery;
+        const childrenContainer = (itemInstance as FileItem).childrenContainer;
+        if (isExpanded && childrenContainer) {
+          childrenContainer.innerHTML = '';
+          this.traverseAndRender(
+            item.children,
+            childrenContainer,
+            item.id,
+            state,
+            context,
+            newInstances,
+            visitedIds
+          );
+        }
       }
     }
   }
@@ -189,11 +204,14 @@ export class NodeListRenderer {
     state: NodeListState,
     confirmDeleteId: string | null
   ): FileItemProps {
+    const childrenCount = item.children?.length ?? 0;
     return {
       isActive: item.presentation?.current ?? item.id === state.activeId,
       isSelected: state.selectedItemIds.has(item.id),
       isSelectionMode: !state.readOnly && (this.selectionMode || state.selectedItemIds.size > 1),
       isOutlineExpanded: state.expandedOutlineIds.has(item.id),
+      childrenCount,
+      isChildrenExpanded: childrenCount > 0 && (state.expandedFolderIds.has(item.id) || !!state.searchQuery),
       searchQueries: state.textSearchQueries,
       uiSettings: state.uiSettings,
       presentation: this.ui,

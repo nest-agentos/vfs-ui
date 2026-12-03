@@ -74,6 +74,8 @@ export interface FileItemProps {
   isOutlineExpanded: boolean;
   isSelectionMode: boolean;
   isConfirmingDelete: boolean;
+  childrenCount?: number;
+  isChildrenExpanded?: boolean;
   searchQueries: string[];
   uiSettings: UISettings;
 }
@@ -111,7 +113,10 @@ export const createFileItemHTML = (
     return `<div class="vfs-node-item__subtitle-detail" title="${escapeHTML(label + ' ' + title)}"><span aria-hidden="true">${icon}</span><span>${escapeHTML(label)}</span>${detail}</div>`;
   }).join('');
   const modified = new Date(lastModified);
-  const timestamp = `<span class="vfs-node-item__timestamp" title="${formatDateTime(modified)}">${formatRelativeTime(lastModified)}</span>`;
+  const relativeTime = formatRelativeTime(lastModified);
+  const timestamp = relativeTime
+    ? `<span class="vfs-node-item__timestamp" title="${formatDateTime(modified)}">${relativeTime}</span>`
+    : '<span class="vfs-node-item__timestamp">—</span>';
   const timeDetails = hasTimeDetails ? `<div class="vfs-node-item__time-details">${details}</div>` : '';
   const statusTip = rowStatus?.tooltip ?? '';
   const statusIcon = rowStatus?.kind ? `<span class="vfs-node-item__row-status" data-state="${rowStatus.kind}" role="img"
@@ -166,8 +171,19 @@ export const createFileItemHTML = (
       </div>`
     : '';
 
+  const childrenCount = props.childrenCount ?? 0;
+  const isChildrenExpanded = !!props.isChildrenExpanded;
+  const childrenToggleHTML = childrenCount > 0
+    ? `<button type="button" class="vfs-node-item__children-toggle ${isChildrenExpanded ? 'is-expanded' : ''}" data-action="toggle-folder" aria-expanded="${isChildrenExpanded}" title="${childrenCount}">
+        <span class="vfs-node-item__children-caret" aria-hidden="true">▸</span><span>${childrenCount}</span>
+      </button>`
+    : '';
+  const childrenContainerHTML = childrenCount > 0
+    ? `<div class="vfs-node-item__children" style="${isChildrenExpanded ? '' : 'display:none;'}"></div>`
+    : '';
+
   return `
-    <div class="vfs-node-item ${file.presentation?.fileDetails ? 'vfs-node-item--file-details' : ''} ${hasTimeDetails ? 'vfs-node-item--time-details' : ''} ${rowStatus ? 'vfs-node-item--status-title' : ''} ${file.presentation?.muted ? 'vfs-node-item--muted' : ''}" data-item-id="${id}" data-item-type="file">
+    <div class="vfs-node-item ${file.presentation?.fileDetails ? 'vfs-node-item--file-details' : ''} ${hasTimeDetails ? 'vfs-node-item--time-details' : ''} ${rowStatus ? 'vfs-node-item--status-title' : ''} ${file.presentation?.muted ? 'vfs-node-item--muted' : ''} ${childrenCount > 0 ? 'vfs-node-item--has-children' : ''}" data-item-id="${id}" data-item-type="file">
       <div class="vfs-node-item__main-row ${isSelectionMode ? 'is-selection-mode' : ''}">
         ${checkboxHTML}
         <div class="vfs-node-item__content ${isActive ? 'is-active' : ''} ${isSelected ? 'is-selected' : ''}" data-action="select-and-open">
@@ -176,6 +192,7 @@ export const createFileItemHTML = (
           <div class="vfs-node-item__body">
             <div class="vfs-node-item__row-primary">
               <span class="vfs-node-item__title" title="${escapeHTML(titleTip)}" aria-label="${escapeHTML(title)}">${highlight(hasTimeDetails ? title : formatDisplayLabel(title), searchQueries)}</span>
+              ${childrenToggleHTML}
               ${subtitleIcons ? '' : icons}
               ${isPinned ? `<span class="vfs-node-item__pin" aria-hidden="true">${ui.icon('pin')}</span>` : ''}
               ${!rowStatus && hasWaitingInput ? `<span class="vfs-node-item__indicator vfs-node-item__indicator--waiting" title="${escapeHTML(hasWaitingInput)}"></span>` : ''}
@@ -203,6 +220,7 @@ export const createFileItemHTML = (
         ${policy.inlineDelete ? createQuickDeleteHTML(isConfirmingDelete, ui, true) : ''}
       </div>
       ${outlinePreviewHTML}
+      ${childrenContainerHTML}
     </div>`;
 };
 
@@ -245,6 +263,9 @@ export const createDirectoryItemHTML = (
   const tagsHtml = tags.length
     ? `<div class="vfs-directory-item__tags">${tags.map(tag => `<span class="vfs-tag-pill">${escapeHTML(ui.tagLabel?.(tag) ?? tag)}</span>`).join('')}</div>`
     : '';
+  const iconLabel = metadata.custom.navigationIconLabel;
+  const iconAttributes = typeof iconLabel === 'string' && iconLabel
+    ? ` role="img" aria-label="${escapeHTML(iconLabel)}" title="${escapeHTML(iconLabel)}"` : '';
 
   return `
     <div class="vfs-node-item vfs-directory-item ${props.isCard ? 'vfs-directory-item--card' : ''} ${dir.presentation?.titleLayout === 'stacked' ? 'vfs-directory-item--stacked-title' : ''}" data-item-id="${id}" data-item-type="directory">
@@ -252,7 +273,7 @@ export const createDirectoryItemHTML = (
         ${checkbox}
         <div class="vfs-directory-item__header ${props.isActive ? 'is-active' : ''} ${isSelected ? 'is-selected' : ''}" role="button" tabindex="0" ${props.isLeaf ? `aria-pressed="${!!props.isActive}"` : `aria-expanded="${isExpanded}"`} data-action="${props.isCard ? 'toggle-folder' : 'select-item'}">
           ${props.isLeaf ? '' : `<span class="vfs-directory-item__toggle ${isExpanded ? 'is-expanded' : ''}" data-action="toggle-folder"></span>`}
-          <span class="vfs-directory-item__icon">${icon || ui.icon('folder')}</span>
+          <span class="vfs-directory-item__icon"${iconAttributes}>${icon || ui.icon('folder')}</span>
           <div class="vfs-directory-item__title-container">
             <span class="vfs-directory-item__title" title="${escapeHTML(title)}" aria-label="${escapeHTML(title)}">${highlight(formatDisplayLabel(title), searchQueries)}</span>
             ${typeof metadata.custom.navigationDescription === 'string' ? `<span class="vfs-directory-item__description">${escapeHTML(metadata.custom.navigationDescription)}</span>` : ''}

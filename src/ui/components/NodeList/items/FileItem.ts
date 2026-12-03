@@ -22,6 +22,10 @@ export class FileItem extends BaseNodeItem {
     }
   }
 
+  get childrenContainer(): HTMLElement | null {
+    return this.element.querySelector(':scope > .vfs-node-item__children');
+  }
+
   protected render(): void {
     this.replaceElement(createFileItemHTML(this.item, this.props, this.policy));
   }

@@ -10,8 +10,10 @@ export function formatNavigationTimestamp(date: Date, locale?: string, today = n
   return {text: formatCalendarDate(date, locale, fields), title: formatCalendarDate(date, locale, full)};
 }
 
+const MIN_VALID_TIMESTAMP = Date.UTC(2000, 0, 1);
+
 export function navigationTimeDetails(times: {createdAt?: string | number; modifiedAt?: string | number},
-  options?: VFSPresentationOptions): NonNullable<NodePresentation['subtitleDetails']> {
+  options?: VFSPresentationOptions, display?: {missingText?: string; modifiedLabel?: string}): NonNullable<NodePresentation['subtitleDetails']> {
   const ui = createPresentation(options);
   const fields = [
     [times.createdAt, 'workbench.created', 'calendar', false],
@@ -19,7 +21,9 @@ export function navigationTimeDetails(times: {createdAt?: string | number; modif
   ] as const;
   return fields.flatMap(([value, label, icon, relative]) => {
     const date = new Date(value ?? NaN);
-    if (!(date.getTime() > 0)) return [];
-    return [{...formatNavigationTimestamp(date, ui.locale), label: ui.t(label), icon: ui.icon(icon), relative, dateTime: date.toISOString()}];
+    const caption = relative && display?.modifiedLabel ? display.modifiedLabel : ui.t(label);
+    if (!(date.getTime() >= MIN_VALID_TIMESTAMP)) return display?.missingText === undefined ? [] :
+      [{text: display.missingText, title: display.missingText, label: caption, icon: ui.icon(icon)}];
+    return [{...formatNavigationTimestamp(date, ui.locale), label: caption, icon: ui.icon(icon), relative, dateTime: date.toISOString()}];
   });
 }

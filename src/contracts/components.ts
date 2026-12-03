@@ -39,6 +39,10 @@ export interface VFSNavigationHeader {
     primaryAction?: string;
     /** Keep a host control immediately before the search input. */
     searchLeading?: HTMLElement;
+    /** Control inside the trailing edge of the search field. */
+    searchTrailing?: HTMLElement;
+    /** Host actions below search and before its results. */
+    belowSearch?: HTMLElement;
     filter?: HTMLElement;
     summary?: HTMLElement;
     results?: HTMLElement;

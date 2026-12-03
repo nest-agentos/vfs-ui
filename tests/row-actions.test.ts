@@ -32,6 +32,19 @@ async function fixture(overrides: Partial<ShellOptions> = {}) {
 const virtualSession = (items: VFSNodeUI[]): VFSNodeUI[] =>
     items.map(item => item.type === 'directory' ? { ...item, presentation: { ...item.presentation, quickDelete: true } } : item);
 
+it.each(['', 'invalid', new Date(0).toISOString()])('shows a placeholder for unavailable file time (%s)', async lastModified => {
+    const {container, destroy} = await fixture({
+        listItems: items => items.map(item => ({...item, metadata: {...item.metadata, lastModified}})),
+    });
+    try {
+        const timestamp = container.querySelector('[data-item-id="/notes.md"] .vfs-node-item__timestamp');
+        expect(timestamp?.textContent).toBe('—');
+        expect(timestamp?.hasAttribute('title')).toBe(false);
+    } finally {
+        await destroy();
+    }
+});
+
 const toggleThenConfirm = (container: HTMLElement, id: string): void => {
     container.querySelector<HTMLElement>(`[data-item-id="${id}"] [data-action="delete-init"]`)!.click();
     container.querySelector<HTMLElement>(`[data-item-id="${id}"] [data-action="delete-direct"]`)!.click();

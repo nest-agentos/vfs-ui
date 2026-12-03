@@ -59,6 +59,7 @@ export abstract class BaseNodeItem {
       oldItem.metadata.lastModified !== newItem.metadata.lastModified ||
       JSON.stringify(oldItem.presentation) !== JSON.stringify(newItem.presentation) ||
       oldItem.metadata.custom.navigationDescription !== newItem.metadata.custom.navigationDescription ||
+      oldItem.metadata.custom.navigationIconLabel !== newItem.metadata.custom.navigationIconLabel ||
       oldItem.content?.summary !== newItem.content?.summary ||
       JSON.stringify(oldItem.metadata.custom?.taskCount) !==
         JSON.stringify(newItem.metadata.custom?.taskCount)

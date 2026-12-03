@@ -1637,6 +1637,20 @@
 }
 .vfs-node-item--muted .vfs-node-item__body, .vfs-node-item--muted .vfs-node-item__icon { opacity: .55; }
 .vfs-node-item--muted .vfs-node-item__title { color: var(--color-gray-500, #6b7280); }
+.vfs-node-item__children-toggle {
+  display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0;
+  padding: 1px 6px; border: 1px solid var(--mm-border-color, #e2e8f0); border-radius: 999px;
+  background: var(--mm-sidebar-bg, #f8fafc); color: var(--text-secondary, #64748b);
+  font: inherit; font-size: 11px; font-weight: 600; line-height: 16px; cursor: pointer;
+}
+.vfs-node-item__children-toggle:hover { background: var(--vfs-active-bg, #eef2ff); color: var(--primary-color, #4f46e5); border-color: color-mix(in srgb, var(--primary-color, #6366f1) 35%, transparent); }
+.vfs-node-item__children-toggle:focus-visible { outline: 2px solid var(--primary-color, #6366f1); outline-offset: 1px; }
+.vfs-node-item__children-caret { display: inline-block; font-size: 10px; transition: transform 120ms ease; }
+.vfs-node-item__children-toggle.is-expanded .vfs-node-item__children-caret { transform: rotate(90deg); }
+.vfs-node-item__children {
+  margin-inline-start: 16px; padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--mm-border-color, #e2e8f0);
+}
 
 /* Labeled context menus keep every action on the same vertical rhythm. */
 .vfs-context-menu:not(.vfs-context-menu--icons) {

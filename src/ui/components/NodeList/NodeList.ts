@@ -333,6 +333,10 @@ export class NodeList extends BaseComponent<NodeListState> {
       const leading = document.createElement('div'); leading.className = 'vfs-node-list__search-leading';
       leading.append(options.navigationHeader.searchLeading); search.prepend(leading);
     }
+    if (options.navigationHeader?.searchTrailing) {
+      const field = document.createElement('div'); field.className = 'vfs-node-list__search-field';
+      this.searchEl.before(field); field.append(this.searchEl, options.navigationHeader.searchTrailing);
+    }
     if (options.navigationHeader?.layout === 'inline' && options.titleHeader && options.toolbarContainer) {
       options.titleHeader.classList.add('vfs-node-list__inline-custom-actions');
       search.append(options.titleHeader); title.setAttribute('hidden', '');
@@ -345,8 +349,10 @@ export class NodeList extends BaseComponent<NodeListState> {
       else if (options.navigationHeader.layout === 'inline' && !options.toolbarContainer) search.insertBefore(options.navigationHeader.filter, this.newControlsEl);
       else search.append(options.navigationHeader.filter);
     }
-    if (options.navigationHeader?.summary) search.after(options.navigationHeader.summary);
-    if (options.navigationHeader?.results) (options.navigationHeader.summary ?? search).after(options.navigationHeader.results);
+    const below = options.navigationHeader?.belowSearch;
+    if (below) search.after(below);
+    if (options.navigationHeader?.summary) (below ?? search).after(options.navigationHeader.summary);
+    if (options.navigationHeader?.results) (options.navigationHeader.summary ?? below ?? search).after(options.navigationHeader.results);
   }
 
   refreshView(): void { this.state = this.transformState(this.store.getState()); this.render(); }

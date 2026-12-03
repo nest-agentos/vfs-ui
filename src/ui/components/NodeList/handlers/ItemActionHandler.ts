@@ -68,6 +68,7 @@ export class ItemActionHandler {
     }
 
     if (action === 'toggle-folder') {
+      event.stopPropagation();
       this.commandBus.execute('nav:toggleFolder', { folderId: itemId });
       return { handled: true, shouldSelect: false, shouldNavigate: false };
     }
