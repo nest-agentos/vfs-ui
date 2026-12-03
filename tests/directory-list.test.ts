@@ -2,7 +2,7 @@ import {formatDateTime} from '@nestos/ui-common';
 // @vitest-environment jsdom
 import {afterEach, expect, it, vi} from 'vitest';
 import {FSError} from '@nestos/vfs-core';
-import {createDirectoryList, refreshDirectoryList, relocateDirectoryList} from '../src/index';
+import {createDirectoryList, createDirectoryView, refreshDirectoryList, relocateDirectoryList} from '../src/index';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -131,4 +131,56 @@ it('keeps descendants beside their parent after sorting and uses the full label 
     expect(select).toHaveBeenLastCalledWith(['/other', '/parent', '/orphan']);
     list.querySelector<HTMLButtonElement>('[aria-label="Expand Parent"]')!.click();
     expect(ids()).toEqual(['/other', '/parent', '/child', '/orphan']);
+});
+
+it('shares selection through a port and evaluates actions against the current directory snapshot', async () => {
+    let selected: readonly string[] = [];
+    let notify!: (ids: readonly string[]) => void;
+    const stop = vi.fn(), run = vi.fn(async () => {});
+    const set = (ids: string[]) => {selected = ids; notify(ids);};
+    const row = {id: 'entry', name: 'Entry', type: 'session', actionCapabilities: ['archive']};
+    const view = createDirectoryView({title: 'Directory', path: 'directory', open() {}, entries: [row],
+        selection: {get: () => selected, set, subscribe: listener => {notify = listener; return stop;}},
+        selectionActions: [{id: 'archive', label: 'Archive', placements: ['selection'],
+            state: ({selection}) => ({enabled: !!selection[0]?.actionCapabilities?.includes('archive'), visible: true}), run}],
+    });
+    const button = view.element.querySelector<HTMLButtonElement>('[data-action="bulk-archive"]')!;
+    set(['entry', 'elsewhere']);
+    expect(view.element.querySelector<HTMLInputElement>('[data-selection-id="entry"]')?.checked).toBe(true);
+    expect(selected).toEqual(['entry', 'elsewhere']);
+    button.click();
+    await vi.waitFor(() => expect(run).toHaveBeenCalledWith({target: null, parent: expect.objectContaining({id: 'directory'}),
+        selection: [expect.objectContaining({id: 'entry'})]}, expect.any(AbortSignal)));
+    view.setEntries([{...row, actionCapabilities: []}]);
+    expect(button.disabled).toBe(true);
+    view.destroy();
+    expect(stop).toHaveBeenCalledOnce();
+});
+
+it('keeps the latest read and cancels late responses and observations when the view is destroyed', async () => {
+    vi.useFakeTimers();
+    const pending: Array<{signal: AbortSignal; resolve(entries: {id: string; name: string; type: string}[]): void}> = [];
+    const stop = vi.fn(), error = vi.fn();
+    let invalidate!: () => void;
+    const view = createDirectoryView({title: 'Directory', path: '/', open() {}, entries: [],
+        refresh: (_path, signal) => new Promise(resolve => pending.push({signal, resolve})),
+        observation: {subscribe: listener => {invalidate = listener; return stop;}, onError: error}});
+    const entry = (id: string) => [{id, name: id, type: 'file'}];
+    document.body.append(view.element);
+    try {
+        const old = view.refresh(), latest = view.refresh();
+        expect(pending[0].signal.aborted).toBe(true);
+        pending[1].resolve(entry('latest')); await latest;
+        pending[0].resolve(entry('stale')); await old;
+        expect(view.element.querySelector('[data-resource-id]')?.getAttribute('data-resource-id')).toBe('latest');
+        invalidate(); invalidate(); await vi.advanceTimersByTimeAsync(30);
+        expect(pending).toHaveLength(3);
+        invalidate(); view.destroy(); await vi.runAllTimersAsync();
+        expect(pending[2].signal.aborted).toBe(true);
+        pending[2].resolve(entry('closed'));
+        expect(pending).toHaveLength(3);
+        expect(view.element.querySelector('[data-resource-id]')?.getAttribute('data-resource-id')).toBe('latest');
+        expect(stop).toHaveBeenCalledOnce();
+        expect(error).not.toHaveBeenCalled();
+    } finally {view.destroy(); vi.useRealTimers();}
 });

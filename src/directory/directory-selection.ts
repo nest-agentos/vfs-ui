@@ -3,6 +3,8 @@ import { decorateButton } from './controls';
 
 export interface DirectoryBulkAction {
     id: string; icon?: string; label: string; allows(ids: string[]): boolean; run(ids: string[]): Promise<void>;
+    visible?(ids: string[]): boolean;
+    refreshAfterRun?: boolean;
 }
 export class DirectorySelection {
     readonly ids = new Set<string>();
@@ -47,12 +49,21 @@ export class DirectorySelection {
         this.all.checked = count > 0 && count === this.visible.length; this.all.indeterminate = count > 0 && count < this.visible.length;
         this.all.disabled = this.busy || !this.visible.length; this.bar.hidden = !this.ids.size;
         this.count.textContent = this.presentation.t('selectedCount', { count: this.ids.size });
-        this.buttons.forEach((button, index) => { button.disabled = this.busy || !this.ids.size || !this.actions[index]!.allows([...this.ids]); });
+        const selection = [...this.ids];
+        this.buttons.forEach((button, index) => {
+            const action = this.actions[index]!;
+            button.hidden = action.visible?.(selection) === false;
+            button.disabled = this.busy || !selection.length || button.hidden || !action.allows(selection);
+        });
     }
     private async run(action: DirectoryBulkAction): Promise<void> {
         if (this.busy || !this.ids.size || !action.allows([...this.ids])) return;
         this.busy = true; this.update();
-        try { await this.presentation.trace('directory.bulk', () => action.run([...this.ids])); await this.refresh(); }
+        try {
+            const ids = [...this.ids];
+            await this.presentation.trace('directory.bulk', () => action.run(ids));
+            if (action.refreshAfterRun !== false) await this.refresh();
+        }
         catch (error) { this.fail(error); }
         finally { this.busy = false; this.update(); }
     }

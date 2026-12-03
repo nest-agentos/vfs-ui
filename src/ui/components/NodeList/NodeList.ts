@@ -718,7 +718,7 @@ export class NodeList extends BaseComponent<NodeListState> {
     const row = document.createElement('div'); row.dataset.itemId = itemId;
     this.contextMenuHandler.show(event, row, true, item);
   }
-  allowsBulkAction(action: 'delete' | 'move' | 'export' | 'copy'): boolean { return this.contextMenuHandler.allows(`bulk-${action}`); }
+  allowsBulkAction(action: 'delete' | 'move' | 'export' | 'copy', ids?: readonly string[]): boolean { return this.contextMenuHandler.allows(`bulk-${action}`, null, ids); }
   runBulkAction(action: 'delete' | 'move' | 'export' | 'copy'): Promise<void> { return this.contextMenuHandler.run(`bulk-${action}`); }
 
   private findItemById(itemId: string): VFSNodeUI | null {

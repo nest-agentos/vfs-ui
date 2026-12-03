@@ -17,7 +17,7 @@ export { createVFSBrowser, VFSBrowser, type BrowserOptions } from './browser/Bro
 export {createVFSNavigation, VFSNavigation, type NavigationOptions} from './browser/Navigation';
 export {formatNavigationTimestamp, navigationTimeDetails} from './browser/navigation-time';
 export { fromVFS, type VFSDataOptions } from './browser/from-vfs';
-export type { BrowserNode, BrowserSource, ResourceRef, SourceChange } from './contracts/source';
+export type { BrowserNode, BrowserSelectionPort, BrowserSource, ResourceRef, SourceChange } from './contracts/source';
 export type { BrowserAction, ActionContext } from './browser/actions';
 
 export { createDeleteOperation, type DeleteResult, type DeleteBatch, type DeletePlan, type DeleteOperationOptions } from './interaction/deletion';
@@ -45,8 +45,8 @@ export {createWindowManagement, type WindowManagementOptions} from './ui/compone
 export {Sidebar, type SidebarOptions, type SidebarState} from './ui/components/Sidebar';
 export {FilterPanel, type FilterPanelOptions, type FilterChip} from './ui/components/FilterPanel';
 
-export {createDirectoryList, refreshDirectoryList, refreshDirectorySelection, relocateDirectoryList} from './directory/directory-list';
-export type {DirectoryEntry, DirectoryListOptions, DirectorySortKey} from './directory/directory-list';
+export {createDirectoryList, createDirectoryView, refreshDirectoryList, refreshDirectorySelection, relocateDirectoryList} from './directory/directory-list';
+export type {DirectoryEntry, DirectoryListOptions, DirectorySortKey, DirectoryView, DirectoryViewOptions} from './directory/directory-list';
 export type {DirectoryBulkAction} from './directory/directory-selection';
 export {createDirectoryBreadcrumbs} from './directory/directory-breadcrumbs';
 export type {DirectoryBreadcrumb} from './directory/directory-breadcrumbs';

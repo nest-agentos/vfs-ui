@@ -9,6 +9,7 @@ export class DirectoryToolbar {
     private readonly group = document.createElement('div');
     private readonly presentation: DirectoryPresentation;
     private focused = false;
+    private readonly abort = new AbortController();
     private localSearch?: HTMLButtonElement;
     constructor(private readonly options: ResolvedDirectoryListOptions, refresh: () => void, private readonly render: () => void) {
         this.presentation = options.presentation;
@@ -56,7 +57,7 @@ export class DirectoryToolbar {
             this.localSearch.dataset.action = 'toggle-search'; this.group.append(this.localSearch);
         }
         this.element.append(this.group);
-        this.options.search?.controls?.addEventListener('change', () => this.input.focus());
+        this.options.search?.controls?.addEventListener('change', () => this.input.focus(), {signal: this.abort.signal});
         this.input.oninput = () => this.changed();
         this.group.addEventListener('focusin', event => { if (event.target === this.input) this.focused = true; this.render(); });
         this.group.addEventListener('focusout', () => queueMicrotask(() => {
@@ -65,6 +66,7 @@ export class DirectoryToolbar {
         }));
         this.group.onkeydown = event => { if (event.key === 'Escape') this.apply(''); };
     }
+    destroy(): void { this.abort.abort(); }
     private apply(query: string): void {
         this.input.value = query;
         if (!query) { this.focused = false; this.input.blur(); }

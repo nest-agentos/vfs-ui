@@ -1,3 +1,7 @@
+import type { BrowserAction } from '../browser/actions';
+import type { BrowserSelectionPort } from '../contracts/source';
+import { directorySelectionActions } from './directory-actions';
+import { observeDirectory, type DirectoryObservation } from './directory-observation';
 import { directoryTreeRows } from './directory-tree';
 import { FILE_BROWSER_ICONS } from '../utils/icons';
 import {formatCalendarDate, formatDateTime} from '@nestos/ui-common';
@@ -16,6 +20,7 @@ export interface DirectoryEntry {
     id: string; name: string; type: string; created?: string | number; modified?: string | number;
     /** Optional visual parent in the current entries and label when nested. */
     parentId?: string; nestedName?: string;
+    actionCapabilities?: readonly string[];
     size?: number; icon?: string; disabled?: boolean; description?: string; priority?: number; typeLabel?: string;
 }
 export type DirectorySortKey = 'name' | 'size' | 'modified' | 'type' | 'created';
@@ -26,7 +31,8 @@ export interface DirectoryListOptions {
     openDirectory?(id: string): void;
     initialSort?: {key: DirectorySortKey; ascending: boolean};
     compactActivity?: {icon?: string};
-    open(id: string): void; parent?: () => void; refresh?: () => Promise<DirectoryEntry[]>;
+    open(id: string): void; activateEntry?(entry: DirectoryEntry): void; parent?: () => void;
+    refresh?: (path: string, signal: AbortSignal) => Promise<DirectoryEntry[]>;
     actions?: { id?: string; primary?: boolean; label: string; run(): void; disabled?: boolean; disabledReason?: string; icon?: string; iconOnly?: boolean }[];
     menu?: (event: MouseEvent) => void;
     contextMenu?: (event: MouseEvent, id: string) => void;
@@ -34,8 +40,22 @@ export interface DirectoryListOptions {
     select?: (ids: string[]) => void;
     selectedIds?: () => readonly string[];
     bulkActions?: DirectoryBulkAction[];
+    /** The host invalidates its read model after committed commands. */
+    selectionActions?: readonly BrowserAction[];
     search?: {element: HTMLElement; controls?: HTMLElement; setQuery(query: string, apply?: (query: string) => void): void; refresh(): void};
 }
+export interface DirectoryViewOptions extends DirectoryListOptions {
+    selection?: BrowserSelectionPort;
+    observation?: DirectoryObservation;
+}
+
+export interface DirectoryView {
+    readonly element: HTMLElement;
+    refresh(): Promise<void>;
+    setEntries(entries: DirectoryEntry[]): void;
+    destroy(): void;
+}
+
 export type ResolvedDirectoryListOptions = Omit<DirectoryListOptions, 'presentation'> & {presentation: DirectoryPresentation};
 const refreshers = new WeakMap<HTMLElement, () => Promise<void>>();
 const selectionRefreshers = new WeakMap<HTMLElement, () => void>();
@@ -62,26 +82,62 @@ function timestamp(presentation: DirectoryPresentation, value?: string | number)
 
 /** Display labels are bounded; full names and creation time remain in the tooltip. */
 export function createDirectoryList(input: DirectoryListOptions): HTMLElement {
-    const options: ResolvedDirectoryListOptions = {...input, presentation: resolveDirectoryPresentation(input.presentation)};
-    const presentation = options.presentation;
-    const {panel, heading, header, path, missing, fail} = createDirectoryLayout(options);
-    const refresh = async () => { await refreshEntries(options, missing, toolbar.element, () => render()); options.search?.refresh(); };
-    refreshers.set(panel, refresh);
+    return createDirectoryView(input).element;
+}
+
+export function createDirectoryView(input: DirectoryViewOptions): DirectoryView {
+    const lifetime = new AbortController(), signal = lifetime.signal;
+    const shared = input.selection;
+    const options: ResolvedDirectoryListOptions = {...input, presentation: resolveDirectoryPresentation(input.presentation),
+        select: shared ? ids => shared.set(ids) : input.select, selectedIds: shared ? () => shared.get() : input.selectedIds};
+    const layout = createDirectoryLayout(options);
+    const fail = (error: unknown) => {if (!signal.aborted) layout.fail(error);};
+    const loads = directoryRefresh(options, signal, (entries, absent) => {
+        options.entries = entries;
+        layout.missing.hidden = !absent;
+        for (const button of toolbar.element.querySelectorAll<HTMLButtonElement>('[data-directory-action]'))
+            button.disabled = absent || button.dataset.directoryAction === 'disabled';
+        render();
+        options.search?.refresh();
+    });
+    const refresh = options.refresh ? loads.refresh : async () => {if (!signal.aborted) options.search?.refresh();};
     const toolbar = new DirectoryToolbar(options, () => { void refresh().catch(fail); }, () => render());
-    const scroll = document.createElement('div'); scroll.className = 'workbench-directory__table-scroll';
-    const table = document.createElement('table'); scroll.append(table); table.className = 'workbench-directory__table';
-    const head = table.createTHead().insertRow(), body = table.createTBody();
-    if (options.compactActivity) {
-        panel.dataset.compactActivity = '';
-        table.setAttribute('role', 'table');
-        head.parentElement!.setAttribute('role', 'rowgroup'); body.setAttribute('role', 'rowgroup');
-        head.setAttribute('role', 'row');
-    }
+    const render = mountDirectoryTable(layout, options, toolbar, refresh, fail, signal);
+    bindDirectoryRelocation(options, layout.panel, layout.heading, layout.path, render);
+    render();
+    const release = bindDirectoryView(layout.panel, input, refresh, render, fail);
+    return {element: layout.panel, refresh, setEntries: loads.setEntries, destroy: () => {
+        if (signal.aborted) return;
+        lifetime.abort();
+        loads.cancel(); toolbar.destroy(); release();
+    }};
+}
+
+function bindDirectoryView(panel: HTMLElement, input: DirectoryViewOptions, refresh: () => Promise<void>,
+    render: () => void, fail: (error: unknown) => void): () => void {
+    refreshers.set(panel, refresh);
+    selectionRefreshers.set(panel, render);
+    const stopSelection = input.selection && observeSelection(input.selection, render);
+    const observation = input.observation;
+    const stopChanges = observation && observeDirectory(panel, {...observation, onError: observation.onError ?? fail}, refresh);
+    return () => {
+        stopSelection?.(); stopChanges?.();
+        refreshers.delete(panel); selectionRefreshers.delete(panel); relocators.delete(panel);
+    };
+}
+
+function mountDirectoryTable(layout: ReturnType<typeof createDirectoryLayout>, options: ResolvedDirectoryListOptions,
+    toolbar: DirectoryToolbar, refresh: () => Promise<void>, fail: (error: unknown) => void, signal: AbortSignal): () => void {
+    const {panel, header, path, missing} = layout;
+    const {scroll, table, head, body} = createTable(panel, !!options.compactActivity);
     let sort: DirectorySortKey = options.initialSort?.key ?? 'name', ascending = options.initialSort?.ascending ?? true;
-    const selection = options.select ? new DirectorySelection(options.select, () => render(), options.bulkActions ?? [], refresh, fail, presentation) : undefined;
-    addHeaders(head, selection, presentation, key => { ascending = sort === key ? !ascending : true; sort = key; render(); });
+    const bulkActions = [...options.bulkActions ?? [], ...directorySelectionActions(options, signal)];
+    const select = options.select ?? (bulkActions.length ? () => {} : undefined);
+    const selection = select ? new DirectorySelection(select, () => render(), bulkActions, refresh, fail, options.presentation) : undefined;
+    addHeaders(head, selection, options.presentation, key => { ascending = sort === key ? !ascending : true; sort = key; render(); });
     const collapsed = new Set<string>();
     const render = () => {
+        if (signal.aborted) return;
         if (options.selectedIds) selection?.restore(options.selectedIds(), options.entries.map(entry => entry.id));
         const searching = toolbar.filtering;
         toolbar.sync(); panel.dataset.searching = String(toolbar.searching);
@@ -89,11 +145,33 @@ export function createDirectoryList(input: DirectoryListOptions): HTMLElement {
         if (selection) selection.bar.hidden = searching;
         if (!searching) renderEntries(body, options, toolbar.query, {sort, ascending, collapsed, render, selection});
     };
-    selectionRefreshers.set(panel, render);
-    bindDirectoryRelocation(options, panel, heading, path, render);
     panel.append(header, path, toolbar.element, missing);
-    if (selection) panel.append(selection.bar); if (options.search) panel.append(options.search.element); panel.append(scroll);
-    render(); return panel;
+    if (selection) panel.append(selection.bar);
+    if (options.search) panel.append(options.search.element);
+    panel.append(scroll);
+    return render;
+}
+
+function createTable(panel: HTMLElement, compactActivity: boolean) {
+    const scroll = document.createElement('div'); scroll.className = 'workbench-directory__table-scroll';
+    const table = document.createElement('table'); scroll.append(table); table.className = 'workbench-directory__table';
+    const head = table.createTHead().insertRow(), body = table.createTBody();
+    if (compactActivity) {
+        panel.dataset.compactActivity = '';
+        table.setAttribute('role', 'table');
+        head.parentElement!.setAttribute('role', 'rowgroup'); body.setAttribute('role', 'rowgroup');
+        head.setAttribute('role', 'row');
+    }
+    return {scroll, table, head, body};
+}
+
+function observeSelection(selection: BrowserSelectionPort, render: () => void): () => void {
+    let previous = selection.get();
+    return selection.subscribe(ids => {
+        if (ids.length === previous.length && ids.every((id, index) => id === previous[index])) return;
+        previous = ids;
+        render();
+    });
 }
 function createDirectoryLayout(options: ResolvedDirectoryListOptions) {
     const presentation = options.presentation;
@@ -121,22 +199,35 @@ function bindDirectoryRelocation(options: ResolvedDirectoryListOptions, panel: H
         path.replaceWith(replacement); path = replacement; render();
     });
 }
-async function refreshEntries(options: ResolvedDirectoryListOptions, missing: HTMLElement, toolbar: HTMLElement, render: () => void): Promise<void> {
-    if (!options.refresh) return;
-    const path = options.path;
-    try {
-        const entries = await options.presentation.trace('directory.refresh', () => options.refresh!());
-        if (options.path !== path) return refreshEntries(options, missing, toolbar, render);
-        options.entries = entries; missing.hidden = true;
-    }
-    catch (error) {
-        if (options.path !== path) return refreshEntries(options, missing, toolbar, render);
-        if (!isMissingDirectory(error)) throw error;
-        options.entries = []; missing.hidden = false;
-    }
-    for (const button of toolbar.querySelectorAll<HTMLButtonElement>('[data-directory-action]'))
-        button.disabled = !missing.hidden || button.dataset.directoryAction === 'disabled';
-    render();
+function directoryRefresh(options: ResolvedDirectoryListOptions, lifetime: AbortSignal,
+    publish: (entries: DirectoryEntry[], missing: boolean) => void) {
+    let pending: AbortController | undefined;
+    const cancel = () => { pending?.abort(); pending = undefined; };
+    const refresh = async (): Promise<void> => {
+        const read = options.refresh;
+        if (!read || lifetime.aborted) return;
+        cancel();
+        const request = pending = new AbortController();
+        const path = options.path;
+        try {
+            const entries = await options.presentation.trace('directory.refresh', () => read(path, request.signal));
+            if (request.signal.aborted) return;
+            if (options.path !== path) return refresh();
+            publish(entries, false);
+        } catch (error) {
+            if (request.signal.aborted) return;
+            if (options.path !== path) return refresh();
+            if (!isMissingDirectory(error)) throw error;
+            publish([], true);
+        } finally {
+            if (pending === request) pending = undefined;
+        }
+    };
+    return {refresh, cancel, setEntries(entries: DirectoryEntry[]) {
+        if (lifetime.aborted) return;
+        cancel();
+        publish(entries, false);
+    }};
 }
 function isMissingDirectory(error: unknown): boolean {
     const seen = new Set<unknown>();
@@ -228,7 +319,8 @@ function renderEntry(body: HTMLTableSectionElement, entry: DirectoryEntry, optio
     row.classList.toggle('is-selected', !!selection?.ids.has(entry.id));
     const created = timestamp(presentation, entry.created), modified = timestamp(presentation, entry.modified);
     const displayName = nestedName ?? entry.name;
-    const open = action(displayName, () => options.open(entry.id), entry.icon ?? presentation.fileIcon(entry.name, entry.type === 'directory'));
+    const activate = () => options.activateEntry ? options.activateEntry(entry) : options.open(entry.id);
+    const open = action(displayName, activate, entry.icon ?? presentation.fileIcon(entry.name, entry.type === 'directory'));
     open.className = 'workbench-directory__name'; open.disabled = !!entry.disabled;
     open.title = entryDetails(entry, presentation, created.title, modified.title);
     const label = open.lastElementChild!;

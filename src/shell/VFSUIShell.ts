@@ -213,10 +213,14 @@ export class VFSUIShell {
     this.statePort.dispatch({ type: 'SEARCH_QUERY_UPDATE', payload: { query } });
   }
   setSelection(ids: string[]): void { this.statePort.dispatch({ type: 'ITEM_SELECTION_REPLACE', payload: { ids } }); }
+  selectionPort(set = (ids: string[]) => this.setSelection(ids)): import('../contracts/source').BrowserSelectionPort {
+    return {get: () => this.getSnapshot().selectedIds, set, subscribe: listener =>
+      this.on('stateChanged', ({state}) => listener([...state.selectedItemIds]))};
+  }
   getSelectionMode(): boolean { return this.nodeList.getSelectionMode(); }
   setSelectionMode(enabled: boolean): void { this.nodeList.setSelectionMode(enabled); }
   allowsBulkAction(action: 'delete' | 'move' | 'export' | 'copy', ids: string[]): boolean {
-    this.setSelection(ids); return this.nodeList.allowsBulkAction(action);
+    return this.nodeList.allowsBulkAction(action, ids);
   }
   async runBulkAction(action: 'delete' | 'move' | 'export' | 'copy', ids: string[]): Promise<void> {
     this.setSelection(ids); await this.nodeList.runBulkAction(action);

@@ -19,6 +19,8 @@ export interface BrowserNode {
   readonly readOnly?: boolean;
   readonly presentation?: 'row' | 'drawer';
   readonly titleLayout?: 'inline' | 'stacked';
+  /** Optional host-projected action capabilities for this resource. */
+  readonly actionCapabilities?: readonly string[];
   readonly display?: Pick<import('./types').NodePresentation, 'current' | 'rowStatus' | 'subtitle' | 'subtitleDetails' | 'badges' | 'indicators' | 'indicatorPlacement'>;
 }
 export interface SourceChange { readonly parentIds?: readonly (string | null)[] }
@@ -27,6 +29,12 @@ export interface BrowserSource {
   get(id: string, signal?: AbortSignal): Promise<BrowserNode | undefined>;
   children(parentId: string | null, signal?: AbortSignal): Promise<readonly BrowserNode[]>;
   subscribe(listener: (change: SourceChange) => void): () => void;
+}
+
+export interface BrowserSelectionPort {
+  get(): readonly string[];
+  set(ids: string[]): void;
+  subscribe(listener: (ids: readonly string[]) => void): () => void;
 }
 
 export interface BrowserSnapshot {

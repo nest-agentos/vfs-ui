@@ -12,7 +12,7 @@ export function displayNode(node: BrowserNode, icon = fileTypeIcon): VFSNodeUI {
     resource: node.resource, kind: node.kind, parentId: node.parentId,
     metadata: { title: node.label, size: node.size, path: node.resource?.path ?? '', parentPath: node.parentId,
       tags: [...node.tags ?? []], createdAt: new Date(node.createdAt ?? 0).toISOString(), lastModified: new Date(node.modifiedAt ?? 0).toISOString(),
-      custom: { _extension: node.resource && node.kind === 'file' ? getExtension(node.resource.path) : '', _readOnly: node.readOnly, browserPresentation: node.presentation, browserExpandable: node.expandable, navigationMenu: true } },
+      custom: { _extension: node.resource && node.kind === 'file' ? getExtension(node.resource.path) : '', _readOnly: node.readOnly, browserPresentation: node.presentation, browserExpandable: node.expandable, browserActionCapabilities: node.actionCapabilities, navigationMenu: true } },
     content: { format: 'text/plain', data: undefined, summary: node.description ?? '', searchableText: node.description ?? '' },
     children: node.expandable === false ? [] : undefined };
 }

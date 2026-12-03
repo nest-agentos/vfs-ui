@@ -93,11 +93,10 @@ export class ContextMenuHandler {
     }
   }
 
-  private actions(item: VFSNodeUI | null): MenuItem[] {
+  private actions(item: VFSNodeUI | null, ids: readonly string[] = [...this.store.getState().selectedItemIds]): MenuItem[] {
     if (item) {
       return this.buildContextMenuItems(item);
     }
-    const ids = [...this.store.getState().selectedItemIds];
     const selected = ids.map(id => this.callbacks.findItemById(id)).filter((node): node is VFSNodeUI => !!node);
     const defaults = this.getBulkContextMenuItems(selected.length);
     const items = this.contextMenuConfig?.bulkItems?.(selected, defaults) ?? defaults;
@@ -105,8 +104,8 @@ export class ContextMenuHandler {
     return items.filter(entry => entry.type === 'separator' || entry.onClick || selected.every(node =>
       this.transferAllowed(entry.id, node) && allowsRowAction(entry.id, this.store.getState().readOnly, node)));
   }
-  allows(action: string, item: VFSNodeUI | null = null): boolean {
-    return this.actions(item).some(entry => entry.type !== 'separator' && entry.id === action && !entry.disabled);
+  allows(action: string, item: VFSNodeUI | null = null, ids?: readonly string[]): boolean {
+    return this.actions(item, ids).some(entry => entry.type !== 'separator' && entry.id === action && !entry.disabled);
   }
   footerActions(): Exclude<MenuItem, {type: 'separator'}>[] {
     const actions = this.actions(null).filter(item => item.type !== 'separator');

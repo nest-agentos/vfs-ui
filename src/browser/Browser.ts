@@ -27,7 +27,7 @@ export interface BrowserOptions {
 function resource(node: VFSNodeUI): BrowserNode {
   return { id: node.id, parentId: node.parentId ?? node.metadata.parentPath, kind: node.kind ?? node.type,
     label: node.metadata.title, deletable: node.presentation?.quickDelete === true, resource: node.resource, expandable: node.metadata.custom.browserExpandable, icon: node.icon,
-    description: node.content?.summary, readOnly: node.metadata.custom._readOnly === true,
+    description: node.content?.summary, actionCapabilities: node.metadata.custom.browserActionCapabilities as readonly string[] | undefined, readOnly: node.metadata.custom._readOnly === true,
     tags: [...node.metadata.tags], createdAt: Date.parse(node.metadata.createdAt), modifiedAt: Date.parse(node.metadata.lastModified),
     presentation: node.presentation?.layout, titleLayout: node.presentation?.titleLayout };
 }
@@ -99,6 +99,7 @@ export class VFSBrowser {
   setQuery(query: string): void { this.shell.setQuery(query); }
   select(ids: readonly string[]): void { this.shell.setSelection([...ids]); }
   refresh(): Promise<void> { return this.shell.refresh(); }
+  selectionPort(): import('../contracts/source').BrowserSelectionPort { return this.shell.selectionPort(); }
   getSelection(): readonly BrowserNode[] { return this.context().selection; }
   getSelectionMode(): boolean { return this.shell.getSelectionMode(); }
   setSelectionMode(enabled: boolean): void { this.shell.setSelectionMode(enabled); }
