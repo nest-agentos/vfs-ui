@@ -105,3 +105,30 @@ it('discards a refresh from the previous directory after relocation', async () =
     relocateDirectoryList(list, '/new', 'new', [{id: '/new', label: 'new'}]); finish([]); await pending;
     expect(refresh).toHaveBeenCalledTimes(2); expect(list.querySelector('tbody tr')?.getAttribute('data-resource-id')).toBe('/new/note.md');
 });
+
+it('keeps descendants beside their parent after sorting and uses the full label for a child without a loaded parent', () => {
+    const open = vi.fn(), select = vi.fn();
+    const list = createDirectoryList({title: 'Sessions', path: '/', open, select, entries: [
+        {id: '/parent', name: 'Parent', type: 'session', modified: 2000},
+        {id: '/child', parentId: '/parent', name: 'Parent · Child', nestedName: 'Child', type: 'session', modified: 4000},
+        {id: '/other', name: 'Other', type: 'session', modified: 3000},
+        {id: '/orphan', parentId: '/other-page', name: 'Other page · Orphan', nestedName: 'Orphan', type: 'session', modified: 1000},
+    ]});
+    document.body.append(list);
+    const ids = () => Array.from(list.querySelectorAll<HTMLTableRowElement>('tbody tr'), row => row.dataset.resourceId);
+    const sort = list.querySelector<HTMLButtonElement>('th[data-column="modified"] button')!;
+    sort.click();
+    sort.click();
+    expect(ids()).toEqual(['/other', '/parent', '/child', '/orphan']);
+    expect(list.querySelector('[data-resource-id="/orphan"] .workbench-directory__name')?.textContent).toBe('Other page · Orphan');
+    list.querySelector<HTMLButtonElement>('[data-resource-id="/child"] .workbench-directory__name')!.click();
+    expect(open).toHaveBeenCalledWith('/child');
+
+    list.querySelector<HTMLButtonElement>('[aria-label="Collapse Parent"]')!.click();
+    expect(ids()).toEqual(['/other', '/parent', '/orphan']);
+    expect(document.activeElement).toBe(list.querySelector('[aria-label="Expand Parent"]'));
+    list.querySelector<HTMLInputElement>('[aria-label="Select all"]')!.click();
+    expect(select).toHaveBeenLastCalledWith(['/other', '/parent', '/orphan']);
+    list.querySelector<HTMLButtonElement>('[aria-label="Expand Parent"]')!.click();
+    expect(ids()).toEqual(['/other', '/parent', '/child', '/orphan']);
+});

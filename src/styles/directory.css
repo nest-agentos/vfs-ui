@@ -43,6 +43,9 @@
 .workbench-directory__name { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; width: auto; line-height: 1.5; padding: 4px !important; }
 .workbench-directory__name > span:last-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workbench-directory__name .workbench-icon { align-self: flex-start; margin-top: 2px; }
+.workbench-directory__indent { flex: 0 0 min(calc(var(--directory-depth) * 16px), 30%); }
+.workbench-directory .workbench-directory__tree-toggle { flex: 0 0 28px; justify-content: center; padding-inline: 4px; }
+.workbench-directory__tree-toggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
 .workbench-directory__activity-time { display: none; }
 @media (min-width: 769px) {
     .workbench-directory__column-icon > span:last-child { display: none; }

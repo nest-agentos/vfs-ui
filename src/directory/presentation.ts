@@ -8,6 +8,7 @@ const labels = {
     parent: 'Parent directory', refresh: 'Refresh', actions: 'Actions', search: 'Search', filter: 'Filter',
     clearSearch: 'Clear search', selectAll: 'Select all', clearSelection: 'Clear selection', select: 'Select',
     selectedCount: 'Selected: {count}', resizeColumn: 'Resize column', empty: 'No items',
+    expandChildren: 'Expand {name}', collapseChildren: 'Collapse {name}',
     folder: 'Folder', file: 'File', favorite: 'Favorite', unfavorite: 'Remove favorite',
 };
 export type DirectoryLabel = keyof typeof labels;

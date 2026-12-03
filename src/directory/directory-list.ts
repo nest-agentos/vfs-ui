@@ -1,3 +1,5 @@
+import { directoryTreeRows } from './directory-tree';
+import { FILE_BROWSER_ICONS } from '../utils/icons';
 import {formatCalendarDate, formatDateTime} from '@nestos/ui-common';
 import { DirectoryToolbar } from './directory-toolbar';
 import { installColumnResize } from './column-resize';
@@ -12,6 +14,8 @@ import { createDirectoryBreadcrumbs, type DirectoryBreadcrumb } from './director
 
 export interface DirectoryEntry {
     id: string; name: string; type: string; created?: string | number; modified?: string | number;
+    /** Optional visual parent in the current entries and label when nested. */
+    parentId?: string; nestedName?: string;
     size?: number; icon?: string; disabled?: boolean; description?: string; priority?: number; typeLabel?: string;
 }
 export type DirectorySortKey = 'name' | 'size' | 'modified' | 'type' | 'created';
@@ -76,13 +80,14 @@ export function createDirectoryList(input: DirectoryListOptions): HTMLElement {
     let sort: DirectorySortKey = options.initialSort?.key ?? 'name', ascending = options.initialSort?.ascending ?? true;
     const selection = options.select ? new DirectorySelection(options.select, () => render(), options.bulkActions ?? [], refresh, fail, presentation) : undefined;
     addHeaders(head, selection, presentation, key => { ascending = sort === key ? !ascending : true; sort = key; render(); });
+    const collapsed = new Set<string>();
     const render = () => {
         if (options.selectedIds) selection?.restore(options.selectedIds(), options.entries.map(entry => entry.id));
         const searching = toolbar.filtering;
         toolbar.sync(); panel.dataset.searching = String(toolbar.searching);
         table.hidden = searching; scroll.hidden = searching;
         if (selection) selection.bar.hidden = searching;
-        if (!searching) renderEntries(body, options, toolbar.query, sort, ascending, selection);
+        if (!searching) renderEntries(body, options, toolbar.query, {sort, ascending, collapsed, render, selection});
     };
     selectionRefreshers.set(panel, render);
     bindDirectoryRelocation(options, panel, heading, path, render);
@@ -107,7 +112,9 @@ function bindDirectoryRelocation(options: ResolvedDirectoryListOptions, panel: H
     const presentation = options.presentation;
     relocators.set(panel, (next, title, breadcrumbs) => {
         const previous = options.path;
-        options.entries = options.entries.map(entry => ({...entry, id: next + entry.id.slice(previous.length)}));
+        const relocate = (id: string) => next + id.slice(previous.length);
+        options.entries = options.entries.map(entry => ({...entry, id: relocate(entry.id),
+            parentId: entry.parentId && relocate(entry.parentId)}));
         options.path = next; options.title = title; options.breadcrumbs = breadcrumbs;
         heading.textContent = title; panel.setAttribute('aria-label', title);
         const replacement = createDirectoryBreadcrumbs(breadcrumbs, options.openDirectory ?? options.open, presentation);
@@ -155,17 +162,54 @@ function action(label: string, callback: () => void, icon?: string, iconOnly = f
     const button = document.createElement('button'); button.type = 'button'; button.textContent = label; button.onclick = callback;
     return icon ? decorateButton(button, icon, label, iconOnly) : button;
 }
-function renderEntries(body: HTMLTableSectionElement, options: ResolvedDirectoryListOptions, query: string, sort: DirectorySortKey, ascending: boolean, selection?: DirectorySelection): void {
-    const presentation = options.presentation;
+interface DirectoryRenderState {
+    sort: DirectorySortKey;
+    ascending: boolean;
+    collapsed: Set<string>;
+    render(): void;
+    selection?: DirectorySelection;
+}
+
+function renderEntries(body: HTMLTableSectionElement, options: ResolvedDirectoryListOptions, query: string, state: DirectoryRenderState): void {
+    const {sort, ascending, selection, collapsed, render} = state;
     body.replaceChildren();
     for (const cell of body.parentElement!.querySelectorAll('th')) cell.setAttribute('aria-sort', cell.dataset.column === sort ? ascending ? 'ascending' : 'descending' : 'none');
     const keywords = searchKeywords(query);
-    const entries = options.entries.filter(entry => matchesKeywords(`${entry.name} ${entry.description ?? ''}`, keywords))
+    const entries = options.entries.filter(entry => matchesKeywords(`${entry.name} ${entry.nestedName ?? ''} ${entry.description ?? ''}`, keywords))
         .sort((a, b) => compareEntries(a, b, sort, ascending, options.presentation));
-    selection?.show(entries.filter(entry => !entry.disabled).map(entry => entry.id), options.entries.map(entry => entry.id));
-    for (const entry of entries) renderEntry(body, entry, options, () => renderEntries(body, options, query, sort, ascending, selection), selection);
-    if (!entries.length) { const cell = body.insertRow().insertCell(); cell.colSpan = 5; cell.textContent = presentation.t('empty'); }
+    const rows = directoryTreeRows(entries, collapsed);
+    selection?.show(rows.filter(({entry}) => !entry.disabled).map(({entry}) => entry.id), options.entries.map(entry => entry.id));
+    for (const {entry, depth, expanded} of rows) {
+        const row = renderEntry(body, entry, options, render, selection, depth ? entry.nestedName : undefined);
+        if (depth || expanded !== undefined) addTreeControl(row.cells[0], depth, expanded, entry, options, state);
+    }
+    if (!entries.length) { const cell = body.insertRow().insertCell(); cell.colSpan = 5; cell.textContent = options.presentation.t('empty'); }
 }
+
+function addTreeControl(cell: HTMLTableCellElement, depth: number, expanded: boolean | undefined, entry: DirectoryEntry,
+    options: ResolvedDirectoryListOptions, {collapsed, render}: DirectoryRenderState): void {
+    const name = cell.querySelector('.workbench-directory__name')!;
+    const indent = document.createElement('span');
+    indent.className = 'workbench-directory__indent';
+    indent.style.setProperty('--directory-depth', String(depth));
+    indent.setAttribute('aria-hidden', 'true');
+    name.before(indent);
+    if (expanded === undefined) return;
+    const label = options.presentation.t(expanded ? 'collapseChildren' : 'expandChildren', {name: depth ? entry.nestedName ?? entry.name : entry.name});
+    const body = cell.parentElement!.parentElement as HTMLTableSectionElement;
+    const toggle = action(label, () => {
+        if (expanded) collapsed.add(entry.id);
+        else collapsed.delete(entry.id);
+        render();
+        for (const row of body.rows) {
+            if (row.dataset.resourceId === entry.id) row.querySelector<HTMLButtonElement>('.workbench-directory__tree-toggle')?.focus();
+        }
+    }, FILE_BROWSER_ICONS.chevron, true);
+    toggle.className = 'workbench-directory__tree-toggle';
+    toggle.setAttribute('aria-expanded', String(expanded));
+    name.before(toggle);
+}
+
 function compareEntries(a: DirectoryEntry, b: DirectoryEntry, sort: DirectorySortKey, ascending: boolean, presentation: DirectoryPresentation): number {
     if (a.priority !== undefined || b.priority !== undefined) {
         const order = (a.priority ?? 0) - (b.priority ?? 0); if (order) return order;
@@ -178,16 +222,17 @@ function compareEntries(a: DirectoryEntry, b: DirectoryEntry, sort: DirectorySor
     else comparison = String(a[sort] ?? '').localeCompare(String(b[sort] ?? ''), presentation.locale, { numeric: true });
     return comparison * (ascending ? 1 : -1) || a.id.localeCompare(b.id);
 }
-function renderEntry(body: HTMLTableSectionElement, entry: DirectoryEntry, options: ResolvedDirectoryListOptions, render: () => void, selection?: DirectorySelection): void {
+function renderEntry(body: HTMLTableSectionElement, entry: DirectoryEntry, options: ResolvedDirectoryListOptions, render: () => void, selection?: DirectorySelection, nestedName?: string): HTMLTableRowElement {
     const presentation = options.presentation;
     const row = body.insertRow(); row.dataset.resourceId = entry.id;
     row.classList.toggle('is-selected', !!selection?.ids.has(entry.id));
     const created = timestamp(presentation, entry.created), modified = timestamp(presentation, entry.modified);
-    const open = action(entry.name, () => options.open(entry.id), entry.icon ?? presentation.fileIcon(entry.name, entry.type === 'directory'));
+    const displayName = nestedName ?? entry.name;
+    const open = action(displayName, () => options.open(entry.id), entry.icon ?? presentation.fileIcon(entry.name, entry.type === 'directory'));
     open.className = 'workbench-directory__name'; open.disabled = !!entry.disabled;
     open.title = entryDetails(entry, presentation, created.title, modified.title);
     const label = open.lastElementChild!;
-    label.textContent = options.compactActivity ? entry.name : formatDisplayLabel(entry.name);
+    label.textContent = options.compactActivity ? displayName : formatDisplayLabel(displayName);
     if (options.compactActivity) {
         row.setAttribute('role', 'row');
         addActivityTime(label, entry.modified, modified.title, presentation, options.compactActivity.icon);
@@ -203,6 +248,7 @@ function renderEntry(body: HTMLTableSectionElement, entry: DirectoryEntry, optio
     addTimestampCell(row, 'modified', modified, options.compactActivity && presentation, entry.modified);
     const type = row.insertCell(); type.textContent = entryType(entry, presentation); type.dataset.column = 'type';
     addTimestampCell(row, 'created', created, options.compactActivity && presentation);
+    return row;
 }
 function addTimestampCell(row: HTMLTableRowElement, column: 'created' | 'modified', time: {text: string; title: string}, presentation?: DirectoryPresentation, value?: DirectoryEntry['modified']): void {
     const cell = row.insertCell();
