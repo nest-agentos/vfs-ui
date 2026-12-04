@@ -59,3 +59,23 @@ it('rechecks an unloaded resource and declines a deleted or newly read-only targ
         current = null; await menu.run('delete', node); expect(calls).not.toHaveBeenCalled();
     } finally {runner.destroy();}
 });
+
+it('dismisses an open context menu on outside pointer press and Escape', () => {
+    const node = makeVFSNodeUI();
+    const menu = new ContextMenuHandler(new VFSStore(), {execute: vi.fn()}, {
+        items: () => [{id: 'inspect', label: 'Inspect', onClick: vi.fn()}],
+    }, {findItemById: () => node, showTagEditor: vi.fn()});
+    const row = document.createElement('div'); row.dataset.itemId = node.id;
+    const open = () => menu.show(new MouseEvent('contextmenu'), row, true, node);
+    const visible = () => document.querySelector('.vfs-context-menu');
+    try {
+        open();
+        visible()!.dispatchEvent(new Event('pointerdown', {bubbles: true}));
+        expect(visible()).not.toBeNull();
+        document.body.dispatchEvent(new Event('pointerdown', {bubbles: true}));
+        expect(visible()).toBeNull();
+        open();
+        document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+        expect(visible()).toBeNull();
+    } finally {menu.hide();}
+});

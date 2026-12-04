@@ -695,10 +695,6 @@ export class NodeList extends BaseComponent<NodeListState> {
       this.settingsPopover.hide();
     }
 
-    if (!target.closest('.vfs-context-menu')) {
-      this.contextMenuHandler.hide();
-    }
-
     if (
       this.tagEditorPopover.isVisible() &&
       !this.tagEditorPopover.containsElement(target)

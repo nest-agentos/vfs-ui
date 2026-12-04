@@ -34,7 +34,7 @@ export interface ContextMenuCallbacks {
 
 export class ContextMenuHandler {
   private menuEl: HTMLElement | null = null;
-
+  private menuEvents?: AbortController;
 
   constructor(
     private readonly store: IStatePort,
@@ -86,11 +86,10 @@ export class ContextMenuHandler {
   }
 
   hide(): void {
-    if (this.menuEl) {
-      this.menuEl.remove();
-      this.menuEl = null;
-
-    }
+    this.menuEvents?.abort();
+    this.menuEvents = undefined;
+    this.menuEl?.remove();
+    this.menuEl = null;
   }
 
   private actions(item: VFSNodeUI | null, ids: readonly string[] = [...this.store.getState().selectedItemIds]): MenuItem[] {
@@ -134,24 +133,37 @@ export class ContextMenuHandler {
   ): void {
     const container = document.createElement('div');
     container.innerHTML = createContextMenuHTML(items);
-    this.menuEl = container.firstElementChild as HTMLElement;
-    this.menuEl.classList.add('vfs-ui');
-    this.menuEl.style.top = `${y}px`;
-    this.menuEl.style.left = `${x}px`;
+    const menu = this.menuEl = container.firstElementChild as HTMLElement;
+    menu.classList.add('vfs-ui');
+    menu.style.top = `${y}px`;
+    menu.style.left = `${x}px`;
 
-    this.menuEl.addEventListener('click', async (e: MouseEvent) => {
+    menu.addEventListener('click', (e: MouseEvent) => {
       const actionEl = (e.target as Element).closest<HTMLButtonElement>(
         'button[data-action]'
       );
       if (!actionEl || actionEl.disabled) return;
-      await this.run(actionEl.dataset.action!, contextItem, { x, y }).catch(() => {});
       this.hide();
+      void this.run(actionEl.dataset.action!, contextItem, { x, y }).catch(() => {});
     });
 
-    document.body.appendChild(this.menuEl);
-    const bounds = this.menuEl.getBoundingClientRect();
-    this.menuEl.style.left = `${Math.max(8, Math.min(x, window.innerWidth - bounds.width - 8))}px`;
-    this.menuEl.style.top = `${Math.max(8, Math.min(y, window.innerHeight - bounds.height - 8))}px`;
+    document.body.appendChild(menu);
+    const bounds = menu.getBoundingClientRect();
+    menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - bounds.width - 8))}px`;
+    menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - bounds.height - 8))}px`;
+    this.bindDismissal(menu);
+  }
+
+  private bindDismissal(menu: HTMLElement): void {
+    const {signal} = this.menuEvents = new AbortController();
+    const dismissOutside = (event: Event) => {
+      if (!event.composedPath().includes(menu)) this.hide();
+    };
+    document.addEventListener('pointerdown', dismissOutside, {capture: true, signal});
+    document.addEventListener('click', dismissOutside, {capture: true, signal});
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') this.hide();
+    }, {signal});
   }
 
   private async handleAction(
