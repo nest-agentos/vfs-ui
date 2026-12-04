@@ -138,13 +138,13 @@ export class ContextMenuHandler {
     menu.style.top = `${y}px`;
     menu.style.left = `${x}px`;
 
-    menu.addEventListener('click', (e: MouseEvent) => {
+    menu.addEventListener('click', async (e: MouseEvent) => {
       const actionEl = (e.target as Element).closest<HTMLButtonElement>(
         'button[data-action]'
       );
       if (!actionEl || actionEl.disabled) return;
-      this.hide();
-      void this.run(actionEl.dataset.action!, contextItem, { x, y }).catch(() => {});
+      await this.run(actionEl.dataset.action!, contextItem, { x, y }).catch(() => {});
+      if (this.menuEl === menu) this.hide();
     });
 
     document.body.appendChild(menu);
