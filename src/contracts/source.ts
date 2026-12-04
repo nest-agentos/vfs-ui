@@ -21,7 +21,7 @@ export interface BrowserNode {
   readonly titleLayout?: 'inline' | 'stacked';
   /** Optional host-projected action capabilities for this resource. */
   readonly actionCapabilities?: readonly string[];
-  readonly display?: Pick<import('./types').NodePresentation, 'current' | 'rowStatus' | 'subtitle' | 'subtitleDetails' | 'badges' | 'indicators' | 'indicatorPlacement'>;
+  readonly display?: Pick<import('./types').NodePresentation, 'current' | 'rowStatus' | 'subtitle' | 'subtitleDetails' | 'badges' | 'indicators' | 'indicatorPlacement' | 'unread'>;
 }
 export interface SourceChange { readonly parentIds?: readonly (string | null)[] }
 /** IDs are opaque. Only the VFS adapter interprets paths. */

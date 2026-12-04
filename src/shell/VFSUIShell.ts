@@ -79,6 +79,7 @@ export interface VFSUIShellOptions extends BrowserBaseOptions, VFSRowActionOptio
   hideGitignored?: boolean;
   toolbarOptions?: import('../ui/components/NodeList/toolbar').VFSToolbarOptions;
   defaultUiSettings?: Partial<UISettings>;
+  allowMultiSelection?: () => boolean;
   compareItems?: (a: VFSNodeUI, b: VFSNodeUI) => number | undefined;
   /** Fixed sorting overrides saved preferences; compareItems can override individual pairs. */
   sort?: VFSListSort;
@@ -579,6 +580,7 @@ export class VFSUIShell {
     const listOptions = {
       presentation: this.presentation,
       appearance: this.options.appearance,
+      allowMultiSelection: this.options.allowMultiSelection,
       onActivate: (item: VFSNodeUI) => this.notifyActivation(item),
       onRefresh: () => this.refresh(),
       container: this.options.sessionListContainer,

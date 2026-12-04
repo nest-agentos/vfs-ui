@@ -82,7 +82,7 @@ export interface VFSNodeUI {
 
 /** Host-controlled ordering, independent of persisted user display preferences. */
 export interface VFSListSort {
-  by: 'title' | 'lastModified' | 'createdAt';
+  by: 'title' | 'lastModified' | 'createdAt' | 'source';
   /** Defaults to ascending for title, descending for dates. */
   direction?: 'asc' | 'desc';
   directoriesFirst?: boolean;

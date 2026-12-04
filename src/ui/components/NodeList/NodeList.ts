@@ -36,6 +36,7 @@ import { TagEditorComponent } from '../TagEditor/TagEditorComponent';
 interface NodeListOptions extends BaseComponentDeps, VFSRowActionOptions {
   windowManagement?: WindowManagementOptions;
   appearance?: import('../../../contracts/components').VFSListAppearance;
+  allowMultiSelection?: () => boolean;
   onActivate?: (node: VFSNodeUI) => void;
   onRefresh?: () => Promise<void>;
   listItems?: (items: VFSNodeUI[]) => VFSNodeUI[];
@@ -116,6 +117,8 @@ export class NodeList extends BaseComponent<NodeListState> {
   private readonly exportDirectories: boolean;
   private readonly onActivate?: NodeListOptions['onActivate'];
   private readonly onRefresh?: NodeListOptions['onRefresh'];
+  private readonly allowMultiSelection?: () => boolean;
+  private readonly density?: NonNullable<NodeListOptions['appearance']>['density'];
   private windowManagement?: ReturnType<typeof createWindowManagement>;
   private readonly searchFocusAbort = new AbortController();
 
@@ -125,6 +128,8 @@ export class NodeList extends BaseComponent<NodeListState> {
       options = {...options, navigationHeader: {layout: 'inline'}};
     this.onActivate = options.onActivate;
     this.onRefresh = options.onRefresh;
+    this.allowMultiSelection = options.allowMultiSelection;
+    this.density = options.appearance?.density;
     this.navigationHeader = options.navigationHeader;
     this.container.classList.toggle('vfs-ui--hide-timestamps', options.appearance?.showTimestamp === false);
     this.container.classList.toggle('vfs-ui--menus-always', options.appearance?.menuVisibility === 'always');
@@ -154,6 +159,7 @@ export class NodeList extends BaseComponent<NodeListState> {
       if (state.selectedItemIds.size) this.store.dispatch({ type: 'ITEM_SELECTION_CLEAR' });
     });
     this.searchEl = this.container.querySelector('.vfs-node-list__search')!;
+    this.searchEl.hidden = options.navigationHeader?.search === 'hidden';
     this.mainContainerEl = this.container.querySelector('.vfs-node-list')!;
     this.titleEl = this.container.querySelector('[data-ref="title"]')!;
     if (options.titleHeader) {
@@ -358,10 +364,11 @@ export class NodeList extends BaseComponent<NodeListState> {
   refreshView(): void { this.state = this.transformState(this.store.getState()); this.render(); }
 
   private selectionMode = false;
+  private get multiSelectionAllowed(): boolean { return this.allowMultiSelection?.() ?? !this.state.readOnly; }
   getSelectionMode(): boolean { return this.selectionMode; }
   setSelectionMode(enabled: boolean): void {
-    this.selectionMode = enabled;
-    if (!enabled) this.selectionHandler.clearSelection();
+    this.selectionMode = enabled && this.multiSelectionAllowed;
+    if (!this.selectionMode) this.selectionHandler.clearSelection();
     this.render();
   }
 
@@ -432,7 +439,7 @@ export class NodeList extends BaseComponent<NodeListState> {
     for (const button of this.newControlsEl.querySelectorAll<HTMLButtonElement>('[data-action]')) {
       const action = button.dataset.action ?? '';
       if (action === 'select-items') {
-        button.disabled = this.state.readOnly;
+        button.disabled = !this.multiSelectionAllowed;
         button.setAttribute('aria-pressed', String(this.selectionMode));
         continue;
       }
@@ -580,7 +587,7 @@ export class NodeList extends BaseComponent<NodeListState> {
       this.itemActionHandler.setConfirmDeleteId(null); this.render(); return;
     }
 
-    if (this.selectionMode && !this.state.readOnly && !target.closest('[data-action="toggle-folder"]')) {
+    if (this.selectionMode && this.multiSelectionAllowed && !target.closest('[data-action="toggle-folder"]')) {
       event.preventDefault();
       this.selectionHandler.toggleSelection(itemId);
       return;
@@ -595,16 +602,18 @@ export class NodeList extends BaseComponent<NodeListState> {
       return;
     }
     const readOnly = this.effectiveReadOnly(node);
+    const modifier = event.ctrlKey || event.metaKey || event.shiftKey;
+    const selectionBlocked = modifier ? !this.multiSelectionAllowed : this.state.readOnly && !this.multiSelectionAllowed;
     // Selection stays a view-level concern; per-row read-only only gates mutations.
     if (node && (this.cardDirectory?.(node) ?? node.presentation?.layout === 'drawer') && target.closest('[data-action="toggle-folder"]'))
-      this.selectionHandler.handleItemSelection(itemId, event, this.state.visibleItemIds, this.state.readOnly);
+      this.selectionHandler.handleItemSelection(itemId, event, this.state.visibleItemIds, selectionBlocked);
 
     const result = this.itemActionHandler.handleItemClick(
       event,
       itemEl,
       readOnly,
       () => this.render(),
-      this.state.readOnly
+      selectionBlocked
     );
 
     if (result.handled) {
@@ -619,7 +628,7 @@ export class NodeList extends BaseComponent<NodeListState> {
         itemId,
         event,
         this.state.visibleItemIds,
-        this.state.readOnly
+        selectionBlocked
       );
     }
 
@@ -658,6 +667,14 @@ export class NodeList extends BaseComponent<NodeListState> {
 
   private handleKeyDown = (event: KeyboardEvent): void => {
     const target = event.target as HTMLElement;
+    if (target.classList.contains('vfs-node-item__title') && ['Enter', ' '].includes(event.key)) {
+      event.preventDefault();
+      const row = target.closest<HTMLElement>('[data-item-id]');
+      const node = row?.dataset.itemId ? this.findItemById(row.dataset.itemId) : null;
+      if (!this.selectionMode && !event.ctrlKey && !event.metaKey && !event.shiftKey && node && this.doubleClickActivation?.(node)) this.activate(node);
+      else target.dispatchEvent(new MouseEvent('click', {bubbles: true, ctrlKey: event.ctrlKey, metaKey: event.metaKey, shiftKey: event.shiftKey}));
+      return;
+    }
     if (target.classList.contains('vfs-directory-item__header') && ['Enter', ' '].includes(event.key)) {
       const row = target.closest<HTMLElement>('[data-item-id]');
       const node = row?.dataset.itemId ? this.findItemById(row.dataset.itemId) : null;
@@ -769,10 +786,10 @@ export class NodeList extends BaseComponent<NodeListState> {
     if (confirming && !this.canQuickDelete(confirming)) this.itemActionHandler.setConfirmDeleteId(null);
     this.mainContainerEl.classList.toggle(
       'vfs-node-list--density-compact',
-      this.state.uiSettings.density === 'compact'
+      (this.density ?? this.state.uiSettings.density) === 'compact'
     );
 
-    const isBulkMode = !this.state.readOnly && (this.selectionMode || this.state.selectedItemIds.size > 1);
+    const isBulkMode = this.multiSelectionAllowed && (this.selectionMode || this.state.selectedItemIds.size > 1);
     this.mainContainerEl.classList.toggle('vfs-node-list--bulk-mode', isBulkMode);
 
     this.newControlsEl.style.display = this.toolbar === 'hidden' ? 'none' : '';
@@ -786,12 +803,13 @@ export class NodeList extends BaseComponent<NodeListState> {
       selectionStatus: this.state.selectionStatus,
       selectedCount: this.state.selectedItemIds.size,
       selectionMode: this.selectionMode,
-      isReadOnly: this.state.readOnly,
+      isReadOnly: !this.multiSelectionAllowed,
     });
 
     // renderItems rebuilds the DOM; keep the scroll position so a background
     // refresh does not visibly jump the list.
-    const focused = this.bodyEl.contains(document.activeElement) && document.activeElement?.classList.contains('vfs-directory-item__header')
+    const focusSelector = '.vfs-directory-item__header, .vfs-node-item__title';
+    const focused = this.bodyEl.contains(document.activeElement) && document.activeElement?.matches(focusSelector)
       ? document.activeElement.closest<HTMLElement>('[data-item-id]')?.dataset.itemId : undefined;
     const scrollTop = this.bodyEl.scrollTop;
     const focusedLink = this.navigationLinks ? document.activeElement : undefined;
@@ -801,7 +819,7 @@ export class NodeList extends BaseComponent<NodeListState> {
       this.bodyEl.innerHTML = '<div class="vfs-node-list__placeholder">加载失败！</div>';
     } else {
       this.renderer.renderItems(this.bodyEl, this.state, {
-        selectionMode: this.selectionMode,
+        selectionMode: isBulkMode,
         rootPath: this.rootPath?.() ?? null,
         confirmDeleteId: this.itemActionHandler.getConfirmDeleteId(),
         findItemById: id => this.findItemById(id),
@@ -811,7 +829,7 @@ export class NodeList extends BaseComponent<NodeListState> {
     this.navigationLinks?.render(this.bodyEl, this.stateTransformer.parseSearchQuery(this.state.searchQuery), focusedLink);
     if (scrollTop) this.bodyEl.scrollTop = scrollTop;
     if (focused) for (const row of this.bodyEl.querySelectorAll<HTMLElement>('[data-item-id]')) {
-      if (row.dataset.itemId === focused) row.querySelector<HTMLElement>('.vfs-directory-item__header')?.focus({ preventScroll: true });
+      if (row.dataset.itemId === focused) row.querySelector<HTMLElement>(focusSelector)?.focus({ preventScroll: true });
     }
 
     this.swipeDeleteHandler.sync();

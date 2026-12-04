@@ -2,6 +2,7 @@ import type { VFSListSort, VFSNodeUI } from '../contracts/types';
 
 /** A total order keeps equal names/dates stable across backend refreshes. */
 export function createNodeComparator(sort: VFSListSort): (a: VFSNodeUI, b: VFSNodeUI) => number {
+  if (sort.by === 'source') return () => 0;
   const collator = new Intl.Collator(sort.locale ?? 'zh-CN', { numeric: true, sensitivity: 'base' });
   const direction = (sort.direction ?? (sort.by === 'title' ? 'asc' : 'desc')) === 'asc' ? 1 : -1;
   const date = (node: VFSNodeUI): number => Date.parse(node.metadata[sort.by as 'createdAt' | 'lastModified']) || 0;

@@ -208,7 +208,7 @@ export class NodeListRenderer {
     return {
       isActive: item.presentation?.current ?? item.id === state.activeId,
       isSelected: state.selectedItemIds.has(item.id),
-      isSelectionMode: !state.readOnly && (this.selectionMode || state.selectedItemIds.size > 1),
+      isSelectionMode: this.selectionMode,
       isOutlineExpanded: state.expandedOutlineIds.has(item.id),
       childrenCount,
       isChildrenExpanded: childrenCount > 0 && (state.expandedFolderIds.has(item.id) || !!state.searchQuery),
@@ -238,7 +238,7 @@ export class NodeListRenderer {
         state.selectedItemIds
       ),
       isSelected: state.selectedItemIds.has(item.id),
-      isSelectionMode: !state.readOnly && (this.selectionMode || state.selectedItemIds.size > 1),
+      isSelectionMode: this.selectionMode,
       searchQueries: state.textSearchQueries,
     };
   }

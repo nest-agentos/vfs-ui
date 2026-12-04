@@ -191,7 +191,7 @@ export const createFileItemHTML = (
           
           <div class="vfs-node-item__body">
             <div class="vfs-node-item__row-primary">
-              <span class="vfs-node-item__title" title="${escapeHTML(titleTip)}" aria-label="${escapeHTML(title)}">${highlight(hasTimeDetails ? title : formatDisplayLabel(title), searchQueries)}</span>
+              <span class="vfs-node-item__title" role="button" tabindex="0" aria-current="${isActive}" title="${escapeHTML(titleTip)}" aria-label="${escapeHTML(title)}">${highlight(hasTimeDetails ? title : formatDisplayLabel(title), searchQueries)}</span>
               ${childrenToggleHTML}
               ${subtitleIcons ? '' : icons}
               ${isPinned ? `<span class="vfs-node-item__pin" aria-hidden="true">${ui.icon('pin')}</span>` : ''}

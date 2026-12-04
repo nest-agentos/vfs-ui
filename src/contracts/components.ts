@@ -28,12 +28,15 @@ export interface VFSListAppearance {
     /** Hide the standard title when a surrounding host header already names the list. */
     showTitle?: boolean;
     showTimestamp?: boolean;
+    density?: 'comfortable' | 'compact';
     menuVisibility?: 'hover' | 'always';
 }
 /** Optional slots for a two-row scope/actions and search/filter navigator. */
 export interface VFSNavigationHeader {
     /** Place primary and overflow actions beside search instead of in the title row. */
     layout?: 'stacked' | 'inline';
+    /** Hide the built-in field when search is supplied by the host. */
+    search?: 'hidden';
     /** Inline search temporarily moves actions into the menu while focused. Defaults to true. */
     expandSearch?: boolean;
     primaryAction?: string;

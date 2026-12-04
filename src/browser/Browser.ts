@@ -21,6 +21,8 @@ export interface BrowserOptions {
   actions?: readonly BrowserAction[];
   deletion?: BrowserDeletion;
   onActivate?(node: BrowserNode): void;
+  /** User activation only; programmatic reveal does not call this callback. */
+  onUserActivate?(node: BrowserNode): void;
   onExpansionChange?(change: { id: string; expanded: boolean }): void;
   onError?(error: unknown): void;
 }
@@ -53,11 +55,13 @@ export class VFSBrowser {
         await this.shell.refresh();
       } : undefined,
       windowManagement: options.windowManagement, navigationHeader: options.navigationHeader, activateDirectories: options.activateDirectories, title: options.title, searchPlaceholder: options.searchPlaceholder, presentation: options.presentation, appearance: options.appearance, sort: options.sort, autoSelectFirst: false, persistence: false, onError: options.onError,
+      allowMultiSelection: typeof options.selection === 'boolean' ? () => options.selection as boolean : options.selection,
       contextMenu: { items: (_item, defaults) => defaults.filter(entry => entry.type !== 'separator'
         && this.actions.some(action => action.id === entry.id)), bulkItems: () => this.menu('selection'), showBulkActions: true },
     });
     this.cleanups.push(this.shell.on('stateChanged', () => this.toolbar()));
     this.cleanups.push(this.shell.on('sessionSelected', ({ item }) => { if (item) options.onActivate?.(resource(item)); }));
+    this.cleanups.push(this.shell.on('resourceActivated', ({item}) => options.onUserActivate?.(resource(item))));
     this.cleanups.push(this.shell.on('directoryExpansionChanged', change => options.onExpansionChange?.(change)));
     this.toolbar();
   }
