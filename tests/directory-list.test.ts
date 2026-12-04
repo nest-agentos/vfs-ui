@@ -96,6 +96,28 @@ it('exposes refresh failures to the host trace, handles missing directories and 
     await expect(refreshDirectoryList(list)).rejects.toMatchObject({code: 'EACCES'});
 });
 
+it('keeps compact list refresh available while filtering snapshots and searching a local category', async () => {
+    const entries = [{id: '/session', name: 'Review', type: 'session'}, {id: '/swarm', name: 'Planning', type: 'room'}];
+    const refresh = vi.fn(async () => entries), setQuery = vi.fn(), filterControls = document.createElement('nav');
+    const view = createDirectoryView({title: 'Resources', path: '/', entries, compactToolbar: true, filterControls,
+        open() {}, refresh, entryFilter: {matches: entry => entry.type === 'session'},
+        search: {element: document.createElement('div'), controls: document.createElement('div'), setQuery, refresh() {}}});
+    const rows = () => [...view.element.querySelectorAll('tr[data-resource-id]')].map(row => row.getAttribute('data-resource-id'));
+    try {
+        expect(rows()).toEqual(['/session']);
+        expect(view.element.contains(filterControls)).toBe(true);
+        expect(view.element.querySelector('.workbench-directory__toolbar > button')).toBeNull();
+        view.setEntryFilter({matches: entry => entry.type === 'room', searchLocally: true});
+        await view.refresh();
+        expect(refresh).toHaveBeenCalledOnce();
+        expect(rows()).toEqual(['/swarm']);
+        const input = view.element.querySelector('input[type=search]') as HTMLInputElement;
+        input.value = 'missing'; input.dispatchEvent(new Event('input'));
+        expect(rows()).toEqual([]);
+        expect(setQuery).toHaveBeenLastCalledWith('', expect.any(Function));
+    } finally {view.destroy();}
+});
+
 it('discards a refresh from the previous directory after relocation', async () => {
     let finish!: (entries: never[]) => void;
     const refresh = vi.fn().mockImplementationOnce(() => new Promise(resolve => {finish = resolve;}))

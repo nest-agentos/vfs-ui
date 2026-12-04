@@ -15,14 +15,20 @@ export class DirectoryToolbar {
         this.presentation = options.presentation;
         this.element.className = 'workbench-directory__toolbar'; this.element.dataset.overflow = String(!!options.menu);
         if (options.parent && !options.breadcrumbs) this.element.append(this.button(this.presentation.t('parent'), options.parent, this.presentation.icons.up));
-        if (options.refresh) this.element.append(this.button(this.presentation.t('refresh'), refresh, this.presentation.icons.refresh));
-        this.addActions(); this.addSearch(); this.addMenu();
+        if (options.compactToolbar) this.element.dataset.layout = 'compact';
+        else if (options.refresh) this.element.append(this.button(this.presentation.t('refresh'), refresh, this.presentation.icons.refresh));
+        if (options.compactToolbar) this.addSearch();
+        this.addActions();
+        if (!options.compactToolbar) this.addSearch();
+        this.addMenu();
     }
     get query(): string { return this.input.value; }
-    get filtering(): boolean { return !!this.options.search && !!this.query.trim(); }
+    get filtering(): boolean { return !!this.options.search && !this.options.entryFilter?.searchLocally && !!this.query.trim(); }
     get searching(): boolean { return !!this.query.trim() || this.focused; }
     sync(): void {
         this.element.dataset.searching = String(this.searching);
+        this.element.dataset.hasQuery = String(!!this.query.trim());
+        this.element.dataset.localSearch = String(!!this.options.entryFilter?.searchLocally);
         if (this.localSearch) decorateButton(this.localSearch, this.searching ? this.presentation.icons.close : this.presentation.icons.search,
             this.presentation.t(this.searching ? 'clearSearch' : 'filter'), true);
     }
@@ -58,7 +64,7 @@ export class DirectoryToolbar {
         }
         this.element.append(this.group);
         this.options.search?.controls?.addEventListener('change', () => this.input.focus(), {signal: this.abort.signal});
-        this.input.oninput = () => this.changed();
+        this.input.oninput = () => this.updateSearch();
         this.group.addEventListener('focusin', event => { if (event.target === this.input) this.focused = true; this.render(); });
         this.group.addEventListener('focusout', () => queueMicrotask(() => {
             if (!this.group.contains(document.activeElement)) this.focused = false;
@@ -70,9 +76,10 @@ export class DirectoryToolbar {
     private apply(query: string): void {
         this.input.value = query;
         if (!query) { this.focused = false; this.input.blur(); }
-        this.changed();
+        this.updateSearch();
     }
-    private changed(): void {
-        this.options.search?.setQuery(this.query, query => this.apply(query)); this.render();
+    updateSearch(): void {
+        this.options.search?.setQuery(this.options.entryFilter?.searchLocally ? '' : this.query, query => this.apply(query));
+        this.render();
     }
 }

@@ -24,6 +24,10 @@ export interface DirectoryEntry {
     size?: number; icon?: string; disabled?: boolean; description?: string; priority?: number; typeLabel?: string;
 }
 export type DirectorySortKey = 'name' | 'size' | 'modified' | 'type' | 'created';
+interface DirectoryEntryFilter {
+    matches(entry: DirectoryEntry): boolean;
+    searchLocally?: boolean;
+}
 export interface DirectoryListOptions {
     title: string; path: string; entries: DirectoryEntry[];
     presentation?: DirectoryPresentationOptions;
@@ -31,6 +35,9 @@ export interface DirectoryListOptions {
     openDirectory?(id: string): void;
     initialSort?: {key: DirectorySortKey; ascending: boolean};
     compactActivity?: {icon?: string};
+    compactToolbar?: boolean;
+    filterControls?: HTMLElement;
+    entryFilter?: DirectoryEntryFilter;
     open(id: string): void; activateEntry?(entry: DirectoryEntry): void; parent?: () => void;
     refresh?: (path: string, signal: AbortSignal) => Promise<DirectoryEntry[]>;
     actions?: { id?: string; primary?: boolean; label: string; run(): void; disabled?: boolean; disabledReason?: string; icon?: string; iconOnly?: boolean }[];
@@ -53,6 +60,7 @@ export interface DirectoryView {
     readonly element: HTMLElement;
     refresh(): Promise<void>;
     setEntries(entries: DirectoryEntry[]): void;
+    setEntryFilter(filter?: DirectoryEntryFilter): void;
     destroy(): void;
 }
 
@@ -106,7 +114,10 @@ export function createDirectoryView(input: DirectoryViewOptions): DirectoryView 
     bindDirectoryRelocation(options, layout.panel, layout.heading, layout.path, render);
     render();
     const release = bindDirectoryView(layout.panel, input, refresh, render, fail);
-    return {element: layout.panel, refresh, setEntries: loads.setEntries, destroy: () => {
+    return {element: layout.panel, refresh, setEntries: loads.setEntries, setEntryFilter(filter) {
+        options.entryFilter = filter;
+        toolbar.updateSearch();
+    }, destroy: () => {
         if (signal.aborted) return;
         lifetime.abort();
         loads.cancel(); toolbar.destroy(); release();
@@ -143,9 +154,12 @@ function mountDirectoryTable(layout: ReturnType<typeof createDirectoryLayout>, o
         toolbar.sync(); panel.dataset.searching = String(toolbar.searching);
         table.hidden = searching; scroll.hidden = searching;
         if (selection) selection.bar.hidden = searching;
-        if (!searching) renderEntries(body, options, toolbar.query, {sort, ascending, collapsed, render, selection});
+        const filter = options.entryFilter;
+        const entries = filter ? options.entries.filter(entry => filter.matches(entry)) : options.entries;
+        if (!searching) renderEntries(body, {...options, entries}, toolbar.query, {sort, ascending, collapsed, render, selection});
     };
     panel.append(header, path, toolbar.element, missing);
+    if (options.filterControls) toolbar.element.after(options.filterControls);
     if (selection) panel.append(selection.bar);
     if (options.search) panel.append(options.search.element);
     panel.append(scroll);
