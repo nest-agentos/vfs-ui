@@ -206,7 +206,7 @@ export class VFSStore implements IStatePort {
         }
         draft.tags = rebuildTagsMap(draft.items);
       },
-      'FOLDER_TOGGLE': () => this.handleFolderToggle(draft, payload.folderId),
+      'FOLDER_TOGGLE': () => this.handleFolderToggle(draft, payload.folderId, payload.preserveSiblings),
       'OUTLINE_TOGGLE': () => this.toggleSet(draft.expandedOutlineIds, payload.itemId),
       'OUTLINE_H1_TOGGLE': () => this.toggleSet(draft.expandedOutlineH1Ids, payload.elementId),
       'SESSION_SELECT': () => this.handleSessionSelect(draft, payload.sessionId),
@@ -242,11 +242,11 @@ export class VFSStore implements IStatePort {
    * open at any time. On startup the engine only needs to re-expand one path, not
    * an arbitrarily large subtree.
    */
-  private handleFolderToggle(draft: VFSUIState, folderId: string): void {
+  private handleFolderToggle(draft: VFSUIState, folderId: string, preserveSiblings = false): void {
     if (draft.expandedFolderIds.has(folderId)) {
       this.collapseSubtree(draft.expandedFolderIds, draft.items, folderId);
     } else {
-      this.collapseExpandedSiblings(draft, folderId);
+      if (!preserveSiblings) this.collapseExpandedSiblings(draft, folderId);
       draft.expandedFolderIds.add(folderId);
     }
   }

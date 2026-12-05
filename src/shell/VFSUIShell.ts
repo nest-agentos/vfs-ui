@@ -203,9 +203,15 @@ export class VFSUIShell {
   updateNodeMetadata(itemId: string, metadata: Partial<VFSNodeUI['metadata']>): void {
     this.statePort.dispatch({ type: 'ITEM_METADATA_UPDATE', payload: { itemId, metadata } });
   }
+  /** Projected tree branches already have children and may differ from storage siblings. */
+  setProjectedExpanded(folderId: string): void {
+    if (!this.statePort.getState().expandedFolderIds.has(folderId)) {
+      this.statePort.dispatch({ type: 'FOLDER_TOGGLE', payload: { folderId, preserveSiblings: true } });
+    }
+  }
   setExpanded(folderId: string, expanded: boolean): void {
-    if (this.statePort.getState().expandedFolderIds.has(folderId) !== expanded)
-      this.commandPort.execute('nav:toggleFolder', { folderId });
+    if (this.statePort.getState().expandedFolderIds.has(folderId) === expanded) return;
+    this.commandPort.execute('nav:toggleFolder', { folderId });
   }
   /** Include text still waiting for the search debounce, for composing external filters. */
   getQuery(): string { return this.nodeList.getQuery(); }
