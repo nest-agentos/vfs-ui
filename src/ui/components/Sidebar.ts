@@ -62,7 +62,7 @@ export class Sidebar {
         if (!this.views.has(kind) || kind === this.activeView) return;
         this.snapshot.view = kind; this.apply(); this.save(); this.changed?.(kind);
     }
-    addDrawer(kind: string, label: string, body: HTMLElement, toggle?: (collapsed: boolean) => void): () => void {
+    addDrawer(kind: string, label: string, body: HTMLElement, toggle?: (collapsed: boolean) => void, options?: {before?: string}): () => void {
         const section = document.createElement('div'), tab = document.createElement('button'), id = String(++viewSequence);
         section.className = 'vfs-sidebar__section'; section.dataset.section = kind; section.id = `sidebar-view-${id}`;
         section.setAttribute('role', 'tabpanel'); section.setAttribute('aria-labelledby', `sidebar-tab-${id}`); section.append(body);
@@ -70,7 +70,21 @@ export class Sidebar {
         tab.setAttribute('role', 'tab'); tab.setAttribute('aria-controls', section.id); tab.dataset.sidebarView = kind;
         tab.addEventListener('click', () => this.selectView(kind), {signal: this.abort.signal});
         tab.addEventListener('keydown', event => this.navigateTabs(event, kind), {signal: this.abort.signal});
-        this.views.set(kind, {section, tab, toggle}); this.tablist.append(tab); this.openedHost.before(section); this.apply();
+        const entry: SidebarView = {section, tab, toggle};
+        const anchor = options?.before ? this.views.get(options.before) : undefined;
+        if (anchor) {
+            const ordered = [...this.views.entries()];
+            this.views.clear();
+            for (const [k, v] of ordered) {
+                if (k === options!.before) this.views.set(kind, entry);
+                this.views.set(k, v);
+            }
+            anchor.tab.before(tab);
+        } else {
+            this.views.set(kind, entry);
+            this.tablist.append(tab);
+        }
+        this.openedHost.before(section); this.apply();
         return () => {
             const selected = this.activeView === kind; toggle?.(true); section.remove(); tab.remove(); this.views.delete(kind);
             if (selected) {this.snapshot.view = 'navigation'; this.changed?.('navigation'); this.save();} this.apply();
